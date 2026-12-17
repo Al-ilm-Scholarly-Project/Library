@@ -30,7 +30,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Android SDK
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$RUNNER_TEMP/alilm-sdk}}"
+          mkdir -p "$SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          if [ -f "$SDK/platforms/android-36/android.jar" ] && [ -x "$SDK/build-tools/36.0.0/aapt" ]; then exit 0; fi
+          MANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$MANAGER" ]; then MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"; fi
+          if [ -z "$MANAGER" ]; then
+            curl -fL --retry 2 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+            echo "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258  $RUNNER_TEMP/android-tools.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$RUNNER_TEMP/alilm-tools"
+            mkdir -p "$SDK/cmdline-tools"
+            mv "$RUNNER_TEMP/alilm-tools/cmdline-tools" "$SDK/cmdline-tools/alilm"
+            MANAGER="$SDK/cmdline-tools/alilm/bin/sdkmanager"
+          fi
+          set +o pipefail
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null
+          set -o pipefail
+          "$MANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0"
       - name: Build and verify isolated QA package
         run: bash android/build.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
