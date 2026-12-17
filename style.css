@@ -594,3 +594,18 @@ html[dir=rtl] .nav-links a{text-align:start}
 #results .card a:hover>img{transform:translateY(-3px)}
 #results .card .controls{justify-content:center;flex-wrap:wrap}
 #results .card .controls a{background:#14264f;color:#fff4d8;border-radius:7px;padding:5px 14px;text-decoration:none}
+
+/* Al-Ilm: right-bound scholarly book cover artwork. */
+#results .card[lang=ur] a>img[src*="nawjawan.webp"],
+#results .card[lang=ur] a>img[src*="maulvi-bezariyat.webp"]{
+  display:block; width:min(270px,94%); height:auto; max-height:none; margin:8px auto 18px;
+  border:0; background:transparent; box-shadow:none; object-fit:contain;
+  filter:drop-shadow(0 12px 10px rgba(12,24,30,.18));
+  animation:alilm-cover-float 5.5s ease-in-out infinite;
+}
+#results .card[lang=ur] a>img[src*="maulvi-bezariyat.webp"]{animation-delay:-2.75s}
+#results .card a:hover>img,#results .card a:focus-visible>img{animation-play-state:paused}
+@keyframes alilm-cover-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){
+ #results .card[lang=ur] a>img[src*="nawjawan.webp"],#results .card[lang=ur] a>img[src*="maulvi-bezariyat.webp"]{animation:none!important;transform:none!important}
+}

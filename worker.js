@@ -1,5 +1,5 @@
 'use strict';
-const shell='alilm-shell-v2.7',content='alilm-content-v2';
+const shell='alilm-shell-v2.8',content='alilm-content-v2';
 const base=self.registration.scope;
 const files=['./','index.html','library.js','style.css','mark.svg','catalog.json','manifest.webmanifest','privacy/'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
