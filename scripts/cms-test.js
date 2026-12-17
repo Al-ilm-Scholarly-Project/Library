@@ -11,3 +11,4 @@ assert.throws(()=>validateCatalogue({...catalogue,items:[p]}));
 assert.throws(()=>validateCatalogue({...catalogue,items:[...catalogue.items,catalogue.items[0]]}));
 assert.doesNotThrow(()=>validateCatalogue({...catalogue,items:[...catalogue.items,p]}));
 console.log('CMS validation: passed; existing catalogue and protected books preserved.');
+const {citation}=require('../citations/citation.js');const refs=catalogue.items.map(p=>citation(p,'https://al-ilm-scholarly-project.github.io/Library/'));assert.equal(refs[0].author[0].literal,'محسن خان');assert.equal(refs[0].issued['date-parts'][0][0],2025);assert.equal(refs[1].issued,undefined);console.log('Citation export verified.');
