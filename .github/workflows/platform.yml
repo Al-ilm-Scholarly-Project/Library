@@ -22,6 +22,8 @@ jobs:
           node --check admin/schema.js
           node --check library.js
           node scripts/cms-test.js
+          node --check citations/citation.js
+          node --check citations/export.js
           python3 scripts/migrate_audit.py
   android:
     runs-on: ubuntu-latest
@@ -51,7 +53,11 @@ jobs:
           set -o pipefail
           "$MANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0"
       - name: Build and verify isolated QA package
-        run: bash android/build.sh
+        run: |
+          bash android/build.sh
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$AAPT" dump badging android/build/Al-Ilm-0.3.0-QA.apk | grep -F "package: name='org.alilm.library.qa'"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Al-Ilm-0.3.0-QA
