@@ -1,5 +1,5 @@
 'use strict';
-const shell='alilm-shell-v2.9',content='alilm-content-v2';
+const shell='alilm-shell-v3.0',content='alilm-content-v2';
 const base=self.registration.scope;
 const files=['./','index.html','library.js','style.css','mark.svg','catalog.json','manifest.webmanifest','privacy/'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -34,5 +34,5 @@ async function serve(request){
  }catch{return saved||new Response('Offline',{status:503})}
 }
 self.addEventListener('fetch',event=>{
- if(event.request.method==='GET'&&event.request.url.startsWith(base))event.respondWith(serve(event.request));
+ if(event.request.method==='GET'&&event.request.url.startsWith(base)&&!event.request.url.startsWith(new URL('admin/',base).href))event.respondWith(serve(event.request));
 });

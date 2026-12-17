@@ -150,6 +150,8 @@ async function detail(p,token){
  try{const r=await fetch(local(p.reader));if(!r.ok)throw Error();const doc=await r.json();if(token!==view)return;reader(box,p,doc.html)}
  catch{if(token===view)node(box,'p',t[48])}
  }
+ if(p.body){const body=node(box,'div',undefined,'text');body.dir='auto';body.lang=p.language;for(const paragraph of p.body.split(/\n\s*\n/))if(paragraph.trim())node(body,'p',paragraph);}
+ if(p.source_url){try{const u=new URL(p.source_url);if(u.protocol==='https:'&&!u.username&&!u.password){const a=link(controls,({en:'Open publication or media',ur:'اشاعت یا میڈیا کھولیں',ar:'افتح المنشور أو الوسائط'})[language],u.href);a.target='_blank';a.rel='noopener noreferrer'}}catch{}}
  if(p.transcript){const d=node(box,'details');node(d,'summary',t[52]);node(d,'p',p.transcript)}
  }
  const related=data.items.filter(x=>x.slug!==p.slug&&(p.series?x.series===p.series:p.category?x.category===p.category:x.kind===p.kind)).sort((a,b)=>a.series_order-b.series_order);
@@ -223,5 +225,5 @@ async function refresh(){
  }catch{$('connection').textContent=data?t[40]:t[41]}
 }
 translate();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
-window.addEventListener('online',refresh);
+window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./worker.js').catch(()=>{});
