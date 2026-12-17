@@ -1,0 +1,40 @@
+name: Al Ilm CMS and Android preview QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'android/**'
+      - 'library.js'
+      - 'catalog.json'
+      - 'scripts/**'
+      - '.github/workflows/platform.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          node --check admin/studio.js
+          node --check admin/schema.js
+          node --check library.js
+          node scripts/cms-test.js
+          python3 scripts/migrate_audit.py
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Android SDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build and verify isolated QA package
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Al-Ilm-0.3.0-QA
+          path: android/build/Al-Ilm-0.3.0-QA.apk
+          retention-days: 14

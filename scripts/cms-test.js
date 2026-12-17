@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const {validateEntry,validateCatalogue}=require('../admin/schema.js');
+const catalogue=JSON.parse(fs.readFileSync('catalog.json','utf8'));
+validateCatalogue(catalogue);
+const p={slug:'test-only',title:'آزمائش',kind:'article',language:'ur',access:'read',body:'Private test fixture, not published.'};
+assert.equal(validateEntry(p),p);
+assert.throws(()=>validateEntry({...p,source_url:'javascript:alert(1)'}));
+assert.throws(()=>validateEntry({...p,source_url:'https://user:pass@example.com'}));
+assert.throws(()=>validateEntry({...p,body:'',title:''}));
+assert.throws(()=>validateCatalogue({...catalogue,items:[p]}));
+assert.throws(()=>validateCatalogue({...catalogue,items:[...catalogue.items,catalogue.items[0]]}));
+assert.doesNotThrow(()=>validateCatalogue({...catalogue,items:[...catalogue.items,p]}));
+console.log('CMS validation: passed; existing catalogue and protected books preserved.');
