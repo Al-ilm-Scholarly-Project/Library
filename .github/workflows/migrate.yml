@@ -1,0 +1,42 @@
+name: Migrate and verify Al Ilm
+on:
+  push:
+    paths:
+      - '.github/workflows/migrate.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: al-ilm-migration
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Import pinned public source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e catalog.json || { echo "Library already migrated; refusing to overwrite."; exit 1; }
+          source_dir="$(mktemp -d)"
+          git clone --no-tags https://github.com/themonotheistmw/al-ilm.git "$source_dir"
+          git -C "$source_dir" checkout --detach 603a35d9096b5ec47271ddc0cc311f2e954131c0
+          test "$(git -C "$source_dir" rev-parse HEAD)" = "603a35d9096b5ec47271ddc0cc311f2e954131c0"
+          git -C "$source_dir" archive HEAD | tar -x --exclude=README.md -C "$GITHUB_WORKSPACE"
+          rm -rf "$source_dir"
+      - name: Verify content and apply scoped improvements
+        run: |
+          python3 scripts/migrate_audit.py
+          node --check library.js
+          node --check worker.js
+          python3 -m json.tool catalog.json > /dev/null
+          git diff --check
+      - name: Commit verified migration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit -m "Migrate verified Al Ilm library and accessibility improvements"
+          git push origin HEAD:main
