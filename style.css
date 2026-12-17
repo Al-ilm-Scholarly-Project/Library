@@ -609,3 +609,9 @@ html[dir=rtl] .nav-links a{text-align:start}
 @media(prefers-reduced-motion:reduce){
  #results .card[lang=ur] a>img[src*="nawjawan.webp"],#results .card[lang=ur] a>img[src*="maulvi-bezariyat.webp"]{animation:none!important;transform:none!important}
 }
+
+/* Independent library accessibility and RTL bookshelf polish */
+#results .card[lang=ur] a>img{object-fit:contain;max-width:100%;transform-origin:right center}
+#results .card a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ba985a;outline-offset:3px}
+#results .card .controls a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){#results .card a:hover>img{transform:none}}

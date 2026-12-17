@@ -3,6 +3,8 @@
 *{box-sizing:border-box}body{margin:0;background:#f6f2e9;color:#172849;font:18px/2.25 "Noto Nastaliq Urdu","Urdu Typesetting",serif}
 header,footer{background:#14264f;color:#fff2cf;display:flex;align-items:center;justify-content:center;gap:9px;padding:7px;flex-wrap:wrap;position:sticky;top:0;z-index:3}
 footer{bottom:0;top:auto}button,a,input{font:inherit;color:inherit;background:none;padding:0 10px;border-radius:6px;border:1px solid #ba995b;text-decoration:none;cursor:pointer}input{width:100%;padding:2px 10px;cursor:text}header input{width:65px;line-height:1.5;text-align:center}button:disabled{opacity:.45}main{margin:auto;max-width:760px;padding:10px}h1,h2,p{text-align:center;margin:4px auto;font-size:1.15em}nav a{display:flex;justify-content:space-between;border:0;border-bottom:1px solid #ba995b77;gap:1em;padding:9px}a:hover,button:hover{background:#b994482d}#paper{position:relative;margin:auto;box-shadow:0 2px 12px #141f3826}#paper img{display:block;width:100%;height:auto}#paper a{position:absolute;right:6%;width:88%;border:0}#paper a:focus{outline:2px solid #a88149}#screen{overflow:auto}#screen.large #paper{width:1100px}#paper.front{max-width:420px}#paper.front img{cursor:pointer}body.dark{background:#121d33;color:ivory}.dark img{filter:invert(1) hue-rotate(180deg)}[hidden]{display:none!important}#resume{display:block;width:fit-content;margin:10px auto} @media(max-width:520px){header,footer{gap:5px;font-size:15px}a,button{padding:3px 7px}main{padding:6px}header input{width:50px;padding:3px 1px}body{font-size:16px}}
+
+header a,header button,footer button,#retry{min-height:44px;display:inline-flex;align-items:center;justify-content:center}header form{display:flex;align-items:center;gap:4px;margin:0}header input{min-height:44px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ba995b;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 <header><a href="../#books">العلم</a><a href="#contents">فہرست</a><form><input type="number" min="1" max="216" required aria-label="صفحہ"> / 216 <button>جائیں</button></form><button id="theme" aria-label="رات کا رنگ">◐</button></header>
 <main><h1>نوجوان</h1><p id="subtitle">درپیش چیلنجز اور ہماری ذمہ داریاں · محسن خان</p><a id="resume" hidden></a>
@@ -15,7 +17,8 @@ let seq=0,page=1;
 const go=n=>{location.hash='p'+n};
 document.querySelector('form').onsubmit=e=>{e.preventDefault();go(Number(num.value));num.blur()};
 $('prev').onclick=()=>go(page-1);$('next').onclick=()=>go(page+1);
-$('theme').onclick=()=>document.body.classList.toggle('dark');
+try{document.body.classList.toggle('dark',localStorage.getItem('ilm.reader.theme')==='dark')}catch{}
+$('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');try{localStorage.setItem('ilm.reader.theme',dark?'dark':'light')}catch{}};
 $('zoom').onclick=e=>{e.target.textContent=$('screen').classList.toggle('large')?'−':'＋'};
 q.oninput=()=>document.querySelectorAll('nav a').forEach(a=>a.hidden=!a.textContent.includes(q.value.trim()));
 async function show(){
@@ -27,12 +30,12 @@ async function show(){
  $('subtitle').hidden=page!==1||toc;$('resume').hidden=true;$('retry').hidden=true;$('msg').textContent='';
  paper.replaceChildren();paper.className=page===1?'front':'';window.scrollTo(0,0);
  if(toc)return;
- try{const last=Number(localStorage.getItem(key));if(page>1)localStorage.setItem(key,page);else if(last>1&&last<=total){$('resume').href='#p'+last;$('resume').textContent='مطالعہ جاری رکھیں · '+last;$('resume').hidden=false}}catch{}
+ try{const last=Number(localStorage.getItem(key));if(page===1&&last>1&&last<=total){$('resume').href='#p'+last;$('resume').textContent='مطالعہ جاری رکھیں · '+last;$('resume').hidden=false}}catch{}
  $('msg').textContent='صفحہ کھل رہا ہے…';
  try{
  const r=await fetch('nawjawan/'+page+'.json');if(!r.ok)throw Error();const data=await r.json();if(id!==seq)return;
  const img=new Image();img.alt='نوجوان · صفحہ '+page;img.src='data:image/webp;base64,'+data.image;await img.decode();if(id!==seq)return;
- paper.append(img);$('msg').textContent='';
+ paper.append(img);$('msg').textContent='';try{if(page>1)localStorage.setItem(key,page)}catch{}
  if(page===1){const a=document.createElement('a');a.href='#contents';a.style.inset='0';a.style.width='100%';a.setAttribute('aria-label','فہرست مضامین');paper.append(a)}
  for(const [n,y,h] of data.links){const a=document.createElement('a');a.href='#p'+n;a.style.top=y+'%';a.style.height=h+'%';a.setAttribute('aria-label','صفحہ '+n);paper.append(a)}
  }catch{if(id===seq){$('msg').textContent='صفحہ نہیں کھل سکا۔';$('retry').hidden=false}}
