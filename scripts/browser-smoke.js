@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
   await page.locator('a[href="#contents"]').first().click();await page.locator('#contents').waitFor({state:'visible'});
  }
  let latest=structuredClone(catalogue),writes=0,sha='abc';
- const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,PUT,OPTIONS'};
+ const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,x-github-api-version,content-type,accept','access-control-allow-methods':'GET,PUT,OPTIONS'};
  await context.route('https://api.github.com/repos/Al-ilm-Scholarly-Project/Library/contents/catalog.json*',async route=>{
   const req=route.request();if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
   if(req.method()==='PUT'){const body=req.postDataJSON();assert.equal(body.sha,sha);latest=JSON.parse(Buffer.from(body.content,'base64').toString('utf8'));writes++;sha='def';return route.fulfill({json:{commit:{sha:'mock-commit'}},headers:cors})}
@@ -32,7 +32,7 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
  });
  await page.goto(base+'admin/');await page.locator('#token').fill('mock-test-only');await page.locator('#connect').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Catalogue loaded'));
  await page.locator('[name=title]').fill('Test only');await page.locator('[name=slug]').fill('test-only');await page.locator('[name=body]').fill('Synthetic fixture never sent to GitHub.');await page.locator('#editor button[type=submit]').click();await page.locator('#publish').waitFor({state:'visible'});assert.equal(writes,0);
- page.once('dialog',d=>d.accept());await page.locator('#publish').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Published to GitHub'));assert.equal(writes,1);assert.deepEqual(latest.items.slice(0,catalogue.items.length),catalogue.items);
+ page.once('dialog',d=>d.accept());await page.locator('#publish').click();try{await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Published to GitHub'),null,{timeout:10000})}catch(e){console.error('CMS status:',await page.locator('#status').textContent(),'mock writes:',writes,'browser errors:',errs);throw e}assert.equal(writes,1);assert.deepEqual(latest.items.slice(0,catalogue.items.length),catalogue.items);
  await page.locator('#disconnect').click();assert.equal(await page.locator('#token').inputValue(),'');
  assert.deepEqual(errs,[]);console.log('Browser smoke: two covers, both RTL readers, CMS review + mocked publication, protected catalogue and logout passed.');
  }finally{await browser.close();server.close()}
