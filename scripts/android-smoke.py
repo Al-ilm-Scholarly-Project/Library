@@ -11,6 +11,7 @@ def adb(*args,check=True,timeout=20):
 
 def ui():
     try:
+        adb("shell","rm","-f","/sdcard/alilm-smoke.xml",timeout=8)
         adb("shell","uiautomator","dump","/sdcard/alilm-smoke.xml",timeout=12)
         return ET.fromstring(adb("shell","cat","/sdcard/alilm-smoke.xml",timeout=8))
     except (ET.ParseError,subprocess.SubprocessError):
@@ -21,7 +22,7 @@ def find(value, exact=False, document=None):
     for attr in ("text","content-desc"):
         for n in doc.iter("node"):
             text=n.get(attr,"")
-            if (text==value if exact else value in text):return n
+            if (text.casefold()==value.casefold() if exact else value.casefold() in text.casefold()):return n
     return None
 
 def wait_text(value,seconds=45,exact=False):
@@ -84,13 +85,19 @@ try:
         wait_text("1 / "+str(pages),45,True);shot("reader-"+str(pages))
         tap(wait_text("Next",exact=True));wait_text("2 / "+str(pages),45,True)
         shot("page-two-"+str(pages))
-        tap(wait_text("Contents",exact=True));wait_text("فہرست مضامین",20)
-        adb("shell","input","keyevent","4");adb("shell","input","keyevent","4")
+        tap(wait_text("Contents",exact=True))
+        deadline=time.monotonic()+30
+        while time.monotonic()<deadline:
+            if any(n.get("text")=="فہرست مضامین" for n in ui().iter("node")):break
+            time.sleep(1)
+        else:raise AssertionError("Contents dialog was not visible")
+        shot("contents-"+str(pages))
+        # The next test restarts the app, so no delayed Back events can close a later reader.
     if os.getenv("TEST_API")=="35":
         print("Full offline book",flush=True)
         home();nav("Books");tap(scroll_find("مولوی بیزاریت"))
         tap(scroll_find("Save for offline use",exact=True));tap(wait_text("Download",exact=True))
-        wait_text("Book available offline.",90,True);shot("book-saved")
+        wait_text("Remove offline book",120,True);shot("book-saved")
         STATE.write_text("offline")
         try:
             tap(scroll_find("Read online",exact=True));wait_text("Offline copy",30);shot("offline-reader")

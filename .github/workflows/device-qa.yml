@@ -64,7 +64,8 @@ jobs:
           set -euo pipefail
           mkdir -p device-evidence
           cleanup() {
-            timeout 15 adb logcat -d -t 1000 > device-evidence/logcat.txt 2>&1 || true
+            timeout 20 adb logcat -d -t 18000 > device-evidence/logcat.txt 2>&1 || true
+            timeout 8 adb logcat -b crash -d > device-evidence/crash.txt 2>&1 || true
             timeout 10 adb shell dumpsys activity activities > device-evidence/activity.txt 2>&1 || true
             cp "$RUNNER_TEMP/alilm-emulator.log" device-evidence/ 2>/dev/null || true
             tail -80 "$RUNNER_TEMP/alilm-emulator.log" || true
