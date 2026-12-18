@@ -5,6 +5,9 @@ on:
     paths:
       - 'admin/**'
       - 'books/**.html'
+      - 'books/offline.js'
+      - 'worker.js'
+      - 'catalog.json'
       - 'library.js'
       - 'index.html'
       - 'scripts/browser-smoke.js'

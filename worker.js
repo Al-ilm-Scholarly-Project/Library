@@ -1,5 +1,5 @@
 'use strict';
-const shell='alilm-shell-v3.0',content='alilm-content-v2';
+const shell='alilm-shell-v3.1',content='alilm-content-v2';
 const base=self.registration.scope;
 const files=['./','index.html','library.js','style.css','mark.svg','catalog.json','manifest.webmanifest','privacy/'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -11,6 +11,18 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const name of await caches.keys())if(name.startsWith('alilm-shell-')&&name!==shell)await caches.delete(name);
  await self.clients.claim();
 })()));
+async function bookFallback(request){
+ const resource=new URL(request.url).pathname.slice(new URL(base).pathname.length);
+ for(const slug of ['nawjawan','maulvi-bezariyat']){
+  if(resource==='books/'+slug+'.html'||resource==='books/offline.js'||resource==='books/'+slug+'.webp'||new RegExp('^books/'+slug+'/[0-9]+\\.json$').test(resource)){
+   const cache=await caches.open('alilm-book-v1-'+slug);
+   if(await cache.match(new URL('books/'+slug+'/.offline-ready',base).href)){
+    const response=await cache.match(request);if(response)return response;
+   }
+  }
+ }
+ return null;
+}
 async function serve(request){
  const url=new URL(request.url);
  const resource=url.pathname.slice(new URL(base).pathname.length);
@@ -31,8 +43,9 @@ async function serve(request){
   const response=await fetch(request);
   if(isShell&&response.status===200)await cache.put(key,response.clone());
   return response;
- }catch{return saved||new Response('Offline',{status:503})}
+ }catch{return saved||await bookFallback(request)||new Response('Offline',{status:503})}
 }
 self.addEventListener('fetch',event=>{
  if(event.request.method==='GET'&&event.request.url.startsWith(base)&&!event.request.url.startsWith(new URL('admin/',base).href))event.respondWith(serve(event.request));
 });
+

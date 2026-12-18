@@ -8,6 +8,7 @@ header a,header button,footer button,#retry{min-height:44px;display:inline-flex;
 </style>
 <header><a href="../#books">العلم</a><a href="#contents">فہرست</a><form><input type="number" min="1" max="126" required aria-label="صفحہ"> / 126 <button>جائیں</button></form><button id="theme" aria-label="رات کا رنگ">◐</button></header>
 <main><h1>مولوی بیزاریت</h1><p id="subtitle">ایک تنقیحی مطالعہ · محسن خان</p><a id="resume" hidden></a>
+<div style="text-align:center"><button id="offlineBook" hidden type="button" style="min-height:44px">آف لائن محفوظ کریں</button><p id="offlineStatus" role="status" aria-live="polite"></p></div>
 <section hidden id="contents"><h2>فہرست مضامین</h2><input type="search" aria-label="باب تلاش کریں" placeholder="باب تلاش کریں"><nav><a href="#p5">اظہارِ تشکر <b>5</b></a><a href="#p7">مقدمہ <b>7</b></a><a href="#p10">دین بیزاری؛ اسباب و محرکات <b>10</b></a><a href="#p12">کیا مذہبی طبقہ بھی زوال کا شکار ہو سکتا ہے؟ <b>12</b></a><a href="#p17">کیا ہر مولوی تنقید سے بالاتر ہے؟ <b>17</b></a><a href="#p20">روایت سے وابستگی کیوں ضروری ہے؟ <b>20</b></a><a href="#p25">مولوی کا دفاع کیوں ضروری ہے؟ <b>25</b></a><a href="#p29">مولوی اصطلاح <b>29</b></a><a href="#p35">مولوی بیزاریت کے نفسیاتی اسباب <b>35</b></a><a href="#p38">فاصلے کی نفسیات اور عہد جدید کا ذہنی تضاد <b>38</b></a><a href="#p40">نوآبادیاتی ذہن اور مولوی کی نئی تصویر <b>40</b></a><a href="#p42">امت مسلمہ پر استشراقی فکر کے اثرات <b>42</b></a><a href="#p48">مولوی اور میڈیا کی غلامی <b>48</b></a><a href="#p51">مولوی کی علمی ذمہ داریاں <b>51</b></a><a href="#p57">قول و فعل کا فاصلہ <b>57</b></a><a href="#p60">ظاہری خول سے آگے <b>60</b></a><a href="#p63">تعریب کا مسئلہ <b>63</b></a><a href="#p66">بے تکلفی <b>66</b></a><a href="#p69">مولوی اور ادبی ذوق <b>69</b></a><a href="#p73">ادبی ذوق سے محرومی <b>73</b></a><a href="#p76">اسلام کی صحیح ترجمانی <b>76</b></a><a href="#p78">زبان و مزاج کا بحران <b>78</b></a><a href="#p80">آداب اختلاف اور سلف <b>80</b></a><a href="#p88">مولویوں کا باہمی حسد <b>88</b></a><a href="#p92">ہر فن کا خود تراشیدہ ماہر <b>92</b></a><a href="#p93">معاشی خود کفالت <b>93</b></a><a href="#p98">سیلیبریٹی کلچر <b>98</b></a><a href="#p102">مولوی اور معاشرتی رابطہ <b>102</b></a><a href="#p105">مشترکہ دینی مقاصد <b>105</b></a><a href="#p112">تعامل بین المسالک کے احیاء کی ضرورت <b>112</b></a><a href="#p115">تنقید کا مسئلہ <b>115</b></a><a href="#p118">مولوی بیزاریت کے اثرات <b>118</b></a><a href="#p121">ہماری ترجیح: مولوی یا لبرل؟ <b>121</b></a><a href="#p124">کتابیات <b>124</b></a></nav></section>
 <div id="screen"><div id="paper"></div></div><p role="status" id="msg"></p><button hidden id="retry">دوبارہ کوشش کریں</button></main>
 <footer><button id="prev">پچھلا</button><button id="zoom">＋</button><button id="next">اگلا</button></footer>
@@ -20,7 +21,8 @@ $('prev').onclick=()=>go(page-1);$('next').onclick=()=>go(page+1);
 try{document.body.classList.toggle('dark',localStorage.getItem('ilm.reader.theme')==='dark')}catch{}
 $('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');try{localStorage.setItem('ilm.reader.theme',dark?'dark':'light')}catch{}};
 $('zoom').onclick=e=>{e.target.textContent=$('screen').classList.toggle('large')?'−':'＋'};
-q.oninput=()=>document.querySelectorAll('nav a').forEach(a=>a.hidden=!a.textContent.includes(q.value.trim()));
+const normalize=s=>s.normalize('NFKD').replace(/[\p{M}ـ]/gu,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').toLowerCase();
+q.oninput=()=>document.querySelectorAll('nav a').forEach(a=>a.hidden=!normalize(a.textContent).includes(normalize(q.value.trim())));
 async function show(){
  const id=++seq,hash=location.hash,toc=hash==='#contents',paper=$('paper');
  if(/^#p[0-9]+$/.test(hash))page=Math.max(1,Math.min(total,Number(hash.slice(2))));
@@ -41,4 +43,5 @@ async function show(){
  }catch{if(id===seq){$('msg').textContent='صفحہ نہیں کھل سکا۔';$('retry').hidden=false}}
 }
 $('retry').onclick=show;onhashchange=show;show();
-</script></html>
+</script><script defer src="offline.js"></script></html>
+

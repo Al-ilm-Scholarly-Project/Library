@@ -18,7 +18,7 @@
       "featured": true,
       "description": "216 صفحات",
       "updated": "2026-12-18",
-      "category": "",
+      "category": "نوجوانوں کی تربیت",
       "edition": "دوسرا ایڈیشن، 2025",
       "toc": [
         [
@@ -188,7 +188,7 @@
       "featured": true,
       "description": "126 صفحات",
       "updated": "2026-12-18",
-      "category": "",
+      "category": "دینی و فکری مباحث",
       "edition": "",
       "toc": [
         [
@@ -331,5 +331,8 @@
       "pages": 126
     }
   ],
-  "categories": []
+  "categories": [
+    "نوجوانوں کی تربیت",
+    "دینی و فکری مباحث"
+  ]
 }
