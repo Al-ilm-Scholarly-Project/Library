@@ -74,7 +74,8 @@ def wait_playing():
     end=time.monotonic()+30
     while time.monotonic()<end:
         s=media_state()
-        if PKG in s and re.search(r"state=3\b",s) and "QA audio fixture" in s:return s
+        (EVIDENCE/"media-session-last.txt").write_text(s)
+        if PKG in s and re.search(r"state=(?:PLAYING\(3\)|3\b)",s) and "QA audio fixture" in s:return s
         time.sleep(1)
     raise AssertionError("Synthetic audio did not enter playing state")
 
@@ -112,7 +113,7 @@ try:
         print("PDF fixture",flush=True)
         home();nav("Articles");tap(scroll_find("QA PDF fixture"));tap(scroll_find("Read online",exact=True));wait_text("1 / 1",45,True);shot("pdf")
         print("Background audio fixture",flush=True)
-        home();nav("Audio");tap(scroll_find("QA audio fixture"));tap(scroll_find("Play",exact=True));wait_playing()
+        home();nav("Audio");tap(scroll_find("QA audio fixture"));tap(scroll_find("Play",exact=True));(EVIDENCE/"media-session-foreground.txt").write_text(wait_playing())
         adb("shell","input","keyevent","3");time.sleep(3);state=wait_playing()
         (EVIDENCE/"media-session.txt").write_text(state)
         adb("shell","am","force-stop",PKG)

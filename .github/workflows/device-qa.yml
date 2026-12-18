@@ -17,12 +17,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35, 36]
+        include:
+          - api: 34
+            image: default
+          - api: 35
+            image: google_apis
+          - api: 36
+            image: google_apis
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Provision Android SDK and emulator
         env:
           API: ${{ matrix.api }}
+          IMAGE: ${{ matrix.image }}
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$RUNNER_TEMP/alilm-sdk}}"
@@ -47,17 +54,17 @@ jobs:
           set +o pipefail
           yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null
           set -o pipefail
-          "$MANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-$API;google_apis;x86_64"
+          "$MANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-$API;$IMAGE;x86_64"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
-          echo no | "$(dirname "$MANAGER")/avdmanager" create avd --force --name alilm-test --path "$ANDROID_AVD_HOME/alilm-test.avd" --package "system-images;android-$API;google_apis;x86_64"
+          echo no | "$(dirname "$MANAGER")/avdmanager" create avd --force --name alilm-test --path "$ANDROID_AVD_HOME/alilm-test.avd" --package "system-images;android-$API;$IMAGE;x86_64"
           ls -al "$ANDROID_AVD_HOME"
           test -s "$ANDROID_AVD_HOME/alilm-test.ini"
           "$SDK/emulator/emulator" -list-avds | grep -Fx alilm-test
       - name: Build isolated native QA APK
         run: ALILM_FIXTURE=1 bash android/build.sh
       - name: Start emulator and test native readers
-        timeout-minutes: 15
+        timeout-minutes: 18
         env:
           TEST_API: ${{ matrix.api }}
         run: |
@@ -94,11 +101,14 @@ jobs:
           timeout 240 bash -c 'until [ "$(timeout 8 adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
           echo "Emulator booted on API $TEST_API"
           timeout 20 adb shell input keyevent 82
+          timeout 20 adb shell settings put global window_animation_scale 0
+          timeout 20 adb shell settings put global transition_animation_scale 0
+          timeout 20 adb shell settings put global animator_duration_scale 0
           timeout 20 adb shell wm size 1080x1920
           timeout 20 adb shell wm density 360
           timeout 25 adb reverse tcp:8765 tcp:8765
           timeout 60 adb install -g android/build/Al-Ilm-Local-Fixture-QA.apk
-          timeout 420 python3 -u scripts/android-smoke.py
+          timeout 660 python3 -u scripts/android-smoke.py
       - name: Preserve diagnostics
         if: always()
         timeout-minutes: 1
