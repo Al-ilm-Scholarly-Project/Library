@@ -185,7 +185,7 @@ function render(){
  if(lang&&p.language!==lang||subject&&subject!==p.category)return false;
  if(page==='saved'&&!saved.has(p.slug))return false;
  if(hash==='urdu'&&p.language!=='ur')return false;
- if(term)return normalized([p.title,p.subtitle,p.author,p.description,p.category,p.series,p.preview,...(p.toc||[]).map(row=>row[1])].join(' ')).includes(term);
+ if(term)return normalized([p.title,p.subtitle,p.author,p.description,p.category,p.series,p.preview,p.body,...(p.toc||[]).map(row=>row[1])].join(' ')).includes(term);
  return page==='saved'||page==='all'||hash==='urdu'||groups[page]?.includes(p.kind);
  });
  const sort=$('sort').value;
