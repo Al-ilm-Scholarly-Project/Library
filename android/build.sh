@@ -22,7 +22,14 @@ if [ "$RELEASE" = 1 ]; then
   test -f "$ALILM_KEYSTORE"
   APK="$OUT/Al-Ilm-0.3.3-Release-Candidate.apk"
   ORIGINAL_PACKAGE="$("$BT/aapt" dump badging "$ROOT/Al-Ilm.apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
-  test "$ORIGINAL_PACKAGE" = org.alilm.library
+  case "$ORIGINAL_PACKAGE" in
+    org.alilm.library) ;;
+    org.alilm.library.preview)
+      if [ "${ALILM_NEW_IDENTITY:-0}" != 1 ]; then
+        echo "Original APK is a separately installed preview with a disposable signing key. Owner must explicitly choose the new production identity." >&2; exit 1
+      fi ;;
+    *) echo "Unrecognized original package" >&2; exit 1 ;;
+  esac
   ORIGINAL_CODE="$("$BT/aapt" dump badging "$ROOT/Al-Ilm.apk" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
   test "$ORIGINAL_CODE" -lt 7
   ORIGINAL_CERT="$("$BT/apksigner" verify --print-certs "$ROOT/Al-Ilm.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
@@ -60,7 +67,8 @@ jar cf "$WORK/classes.jar" -C "$WORK/classes" .
 if [ "$RELEASE" = 1 ]; then
   "$BT/apksigner" sign --ks "$ALILM_KEYSTORE" --ks-key-alias "$ALILM_KEY_ALIAS" --ks-pass env:ALILM_STORE_PASSWORD --key-pass env:ALILM_KEY_PASSWORD --out "$WORK/candidate.apk" "$WORK/aligned.apk"
   CANDIDATE_CERT="$("$BT/apksigner" verify --print-certs "$WORK/candidate.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-  if [ "$CANDIDATE_CERT" != "$ORIGINAL_CERT" ]; then echo "Release refused: signing certificate does not match existing public APK." >&2; exit 1; fi
+  if [ "$ORIGINAL_PACKAGE" = org.alilm.library ] && [ "$CANDIDATE_CERT" != "$ORIGINAL_CERT" ]; then echo "Release refused: signing certificate does not match existing production APK." >&2; exit 1; fi
+  if [ "$ORIGINAL_PACKAGE" = org.alilm.library.preview ] && [ "$CANDIDATE_CERT" = "$ORIGINAL_CERT" ]; then echo "Release refused: do not reuse the disposable preview signing key." >&2; exit 1; fi
   mv "$WORK/candidate.apk" "$APK"
 else
 keytool -genkeypair -keystore "$WORK/qa.p12" -storetype PKCS12 -storepass android -keypass android -alias nativeqa -dname "CN=Al Ilm Native QA" -keyalg RSA -keysize 3072 -validity 1000
