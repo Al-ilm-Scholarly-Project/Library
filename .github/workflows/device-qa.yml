@@ -60,6 +60,7 @@ jobs:
             timeout 10 adb shell dumpsys activity activities > device-evidence/activity.txt 2>&1 || true
             cp "$RUNNER_TEMP/alilm-emulator.log" device-evidence/ 2>/dev/null || true
             tail -80 "$RUNNER_TEMP/alilm-emulator.log" || true
+            tail -80 device-evidence/fixture.log || true
             timeout 10 adb emu kill || true
             if [ -n "${EMU_PID:-}" ]; then kill "$EMU_PID" 2>/dev/null || true; fi
             if [ -n "${SERVER_PID:-}" ]; then kill "$SERVER_PID" 2>/dev/null || true; fi
@@ -68,7 +69,12 @@ jobs:
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           timeout 15 emulator -accel-check
           python3 -u scripts/android-fixture.py > device-evidence/fixture.log 2>&1 & SERVER_PID=$!
-          timeout 90 bash -c 'until curl -fs http://127.0.0.1:8765/api/v1/catalog/ >/dev/null; do sleep 2; done'
+          for n in $(seq 1 30); do
+            if curl --noproxy '*' -fs http://127.0.0.1:8765/api/v1/catalog/ >/dev/null; then break; fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then cat device-evidence/fixture.log; exit 1; fi
+            sleep 1
+          done
+          curl --noproxy '*' -fs http://127.0.0.1:8765/api/v1/catalog/ >/dev/null
           emulator -avd alilm-test -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/alilm-emulator.log" 2>&1 & EMU_PID=$!
           timeout 180 adb wait-for-device
           timeout 240 bash -c 'until [ "$(timeout 8 adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
