@@ -1,5 +1,5 @@
 'use strict';
-const shell='alilm-shell-v3.2',content='alilm-content-v2';
+const shell='alilm-shell-v3.3',content='alilm-content-v2';
 const base=self.registration.scope;
 const files=['./','index.html','library.js','style.css','mark.svg','catalog.json','manifest.webmanifest','privacy/'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -14,7 +14,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 async function bookFallback(request){
  const resource=new URL(request.url).pathname.slice(new URL(base).pathname.length);
  for(const slug of ['nawjawan','maulvi-bezariyat']){
-  if(resource==='books/'+slug+'.html'||resource==='books/offline.js'||resource==='books/'+slug+'.webp'||new RegExp('^books/'+slug+'/[0-9]+\\.json$').test(resource)){
+  if(resource==='books/'+slug+'.html'||resource==='books/offline.js'||resource==='books/page-search.js'||resource==='books/search/'+slug+'.json'||resource==='books/'+slug+'.webp'||new RegExp('^books/'+slug+'/[0-9]+\\.json$').test(resource)){
    const cache=await caches.open('alilm-book-v1-'+slug);
    if(await cache.match(new URL('books/'+slug+'/.offline-ready',base).href)){
     const response=await cache.match(request);if(response)return response;

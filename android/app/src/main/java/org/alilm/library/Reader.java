@@ -31,6 +31,12 @@ public class Reader extends Activity {
   void openPages(){
     key+=".page";
     count=item.optInt("pages");
+    if(java.util.Arrays.asList("nawjawan","maulvi-bezariyat").contains(item.optString("slug"))){
+      Button search=new Button(this);
+      search.setText("Search book text (approximate)");search.setAllCaps(false);
+      search.setMinHeight((int)(48*getResources().getDisplayMetrics().density));
+      search.setOnClickListener(v->searchPages());root.addView(search,new LinearLayout.LayoutParams(-1,-2));
+    }
     web=new WebView(this);
     web.getSettings().setAllowFileAccess(false);
     web.getSettings().setAllowContentAccess(false);
@@ -52,6 +58,37 @@ public class Reader extends Activity {
       }
     });
     seek(Store.prefs(this).getInt(key,0));
+  }
+  void searchPages(){
+    final EditText input=new EditText(this);
+    input.setHint("اردو لفظ / Urdu word");input.setSingleLine(true);
+    input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("متن میں تلاش / Search text")
+      .setMessage("Approximate page matches. Check the original page. Enter at least three Urdu letters per word.")
+      .setView(input).setPositiveButton("Search",null).setNegativeButton("Cancel",null).create();
+    dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
+      final java.util.Set<Integer> query;
+      try{query=PageSearch.slots(input.getText().toString());}catch(Exception e){input.setError("Enter at least three Urdu letters per word");dialog.setMessage("Enter at least three Urdu letters per word");return;}
+      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+      final String slug=item.optString("slug");
+      io.execute(()->{
+        try{
+          JSONObject idx=new JSONObject(Store.text(getAssets().open("search/"+slug+".json")));
+          JSONArray arr=idx.getJSONArray("pages");
+          if(idx.getInt("schema")!=1||!idx.getString("algorithm").equals("urdu-page-grams-v1")||!idx.getString("slug").equals(slug)||idx.getInt("bits")!=PageSearch.BITS||arr.length()!=count)throw new IOException("Invalid index");
+          java.util.ArrayList<Integer> hits=new java.util.ArrayList<>();
+          java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+          for(int i=0;i<arr.length();i++)if(PageSearch.matches(java.util.Base64.getDecoder().decode(arr.getString(i)),query)){hits.add(i);labels.add("Page "+(i+1));}
+          runOnUiThread(()->{if(isDestroyed()||!dialog.isShowing())return;dialog.dismiss();
+            AlertDialog.Builder result=new AlertDialog.Builder(this).setTitle("Possible pages ("+hits.size()+")");
+            if(hits.isEmpty())result.setMessage("No possible pages found. Try a different word or use Contents.");
+            else result.setItems(labels.toArray(new String[0]),(d,k)->seek(hits.get(k)));
+            result.setNegativeButton("Close",null).show();
+          });
+        }catch(Exception e){runOnUiThread(()->{if(!isDestroyed()&&dialog.isShowing()){dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);input.setError("Search index unavailable. Try again.");}});}
+      });
+    }));
+    dialog.show();
   }
   void chapters(){
     JSONArray arr=item.optJSONArray("toc");

@@ -10,3 +10,10 @@ Validation still required: install on Android 14/15/16, verify both books online
 
 
 The emulator acceptance workflow builds a separate local-fixture package, never distributed as the public or native QA APK. It serves the immutable actual book pages from the runner and generated test-only audio/video/PDF/updates over an ADB loopback; no real publication is made. The default build permits HTTPS only and still points to the independent website.
+
+
+## Owner-controlled production signing
+
+The same build supports a **local, unpublished release candidate** mode: set `ALILM_RELEASE=1`, and point `ALILM_KEYSTORE`, `ALILM_KEY_ALIAS`, `ALILM_STORE_PASSWORD`, `ALILM_KEY_PASSWORD` to the owner's existing signing material using private environment variables on their local machine. The script refuses to proceed unless the original public APK has the expected application ID, the candidate has a higher version code, and its signing certificate exactly matches the installed public package. It never uploads or publishes the result. Do not paste passwords or key files into chat or commit them. If the original preview signing key is no longer available, an in-place update cannot be signed and the owner must approve a new distribution/migration plan before release.
+
+The revised 0.3.3 candidate also contains a compact offline page-location index for both original Urdu books. It is derived from the original PDF glyph positions; approximate results open the actual pages and do not reproduce unverified transcript text. A match is not an authenticated quotation. Existing offline books remain readable.

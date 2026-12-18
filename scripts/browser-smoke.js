@@ -69,10 +69,16 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
   await reader.goto(base+'books/'+slug+'.html#p1');await reader.locator('#paper img').waitFor();
   reader.once('dialog',d=>d.accept());await reader.locator('#offlineBook').click();
   await reader.waitForFunction(()=>document.querySelector('#offlineBook').textContent.includes('ہٹائیں'),null,{timeout:90000});
-  assert.equal(await reader.evaluate(async slug=>(await (await caches.open('alilm-book-v1-'+slug)).keys()).length,slug),(slug==='nawjawan'?216:126)+4);
+  assert.equal(await reader.evaluate(async slug=>(await (await caches.open('alilm-book-v1-'+slug)).keys()).length,slug),(slug==='nawjawan'?216:126)+6);
   await offline.setOffline(true);
   await reader.reload();await reader.locator('#paper img').waitFor();
   await reader.locator('#next').click();await reader.waitForFunction(()=>document.querySelector('#paper img')?.alt.endsWith('2'));
+  await reader.locator('#pageSearch summary').click();
+  await reader.locator('#pageSearch input').fill(slug==='nawjawan'?'تعلیم':'کلیسائی');
+  await reader.locator('#pageSearch button').click();
+  await reader.locator('#pageSearch a[href="#p'+(slug==='nawjawan'?51:48)+'"]').waitFor();
+  await reader.locator('#pageSearch a[href="#p'+(slug==='nawjawan'?51:48)+'"]').click();
+  await reader.waitForFunction(n=>document.querySelector('#paper img')?.alt.endsWith(String(n)),slug==='nawjawan'?51:48);
   reader.once('dialog',d=>d.accept());await reader.locator('#offlineBook').click();await reader.waitForFunction(()=>document.querySelector('#offlineBook').textContent.includes('محفوظ کریں'));
   await offline.setOffline(false);
  }

@@ -6,6 +6,8 @@ on:
       - 'admin/**'
       - 'books/**.html'
       - 'books/offline.js'
+      - 'books/page-search.js'
+      - 'books/search/**'
       - 'worker.js'
       - 'catalog.json'
       - 'library.js'

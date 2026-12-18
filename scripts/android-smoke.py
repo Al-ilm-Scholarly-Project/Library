@@ -93,6 +93,12 @@ try:
             time.sleep(1)
         else:raise AssertionError("Contents dialog was not visible")
         shot("contents-"+str(pages))
+        adb("shell","input","keyevent","4")
+        tap(wait_text("Search book text (approximate)",exact=True))
+        wait_text("متن میں تلاش / Search text",exact=True)
+        tap(wait_text("Search",exact=True));wait_text("Enter at least three Urdu letters per word")
+        shot("search-dialog-"+str(pages))
+        tap(wait_text("Cancel",exact=True))
         # The next test restarts the app, so no delayed Back events can close a later reader.
     if os.getenv("TEST_API")=="35":
         print("Full offline book",flush=True)

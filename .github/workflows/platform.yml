@@ -5,6 +5,8 @@ on:
     paths:
       - 'admin/**'
       - 'android/**'
+      - 'books/search/**'
+      - 'books/page-search.js'
       - 'library.js'
       - 'catalog.json'
       - 'scripts/**'
@@ -21,6 +23,10 @@ jobs:
           node --check admin/studio.js
           node --check admin/schema.js
           node --check library.js
+          node scripts/page-search-test.js
+          mkdir -p "$RUNNER_TEMP/alilm-page-search-test"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/alilm-page-search-test" android/app/src/main/java/org/alilm/library/PageSearch.java scripts/PageSearchTest.java
+          java -cp "$RUNNER_TEMP/alilm-page-search-test" org.alilm.library.PageSearchTest
           node scripts/cms-test.js
           node --check citations/citation.js
           node --check citations/export.js
@@ -57,10 +63,10 @@ jobs:
           bash android/build.sh
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -1)"
-          "$AAPT" dump badging android/build/Al-Ilm-0.3.2-Native-QA.apk | grep -F "package: name='org.alilm.library.nativeqa'"
+          "$AAPT" dump badging android/build/Al-Ilm-0.3.3-Native-QA.apk | grep -F "package: name='org.alilm.library.nativeqa'"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Al-Ilm-0.3.2-Native-QA
-          path: android/build/Al-Ilm-0.3.2-Native-QA.apk
+          name: Al-Ilm-0.3.3-Native-QA
+          path: android/build/Al-Ilm-0.3.3-Native-QA.apk
           retention-days: 14
 
