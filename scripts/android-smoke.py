@@ -1,88 +1,120 @@
-"""Read-only UI acceptance against the public library. No CMS writes or live test publications."""
+"""Native UI acceptance isolated from production. Actual pages, synthetic media and mutable catalogue."""
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 from pathlib import Path
+PKG="org.alilm.library.fixtureqa"
+EVIDENCE=Path("device-evidence");EVIDENCE.mkdir(exist_ok=True)
+STATE=Path("/tmp/alilm-fixture-state")
 
-PKG = "org.alilm.library.nativeqa"
-EVIDENCE = Path("device-evidence")
-EVIDENCE.mkdir(exist_ok=True)
-
-def adb(*args, check=True):
-    return subprocess.run(["adb",*args], capture_output=True, text=True, check=check, timeout=40).stdout
+def adb(*args,check=True,timeout=20):
+    r=subprocess.run(["adb",*args],capture_output=True,text=True,check=check,timeout=timeout)
+    return r.stdout
 
 def ui():
-    adb("shell","uiautomator","dump","/sdcard/alilm-smoke.xml")
-    return ET.fromstring(adb("shell","cat","/sdcard/alilm-smoke.xml"))
+    try:
+        adb("shell","uiautomator","dump","/sdcard/alilm-smoke.xml",timeout=12)
+        return ET.fromstring(adb("shell","cat","/sdcard/alilm-smoke.xml",timeout=8))
+    except (ET.ParseError,subprocess.SubprocessError):
+        return ET.Element("unavailable")
 
-def wait_text(value, seconds=90):
-    end=time.monotonic()+seconds
-    while time.monotonic()<end:
-        document=ui()
-        for node in document.iter("node"):
-            if value in node.get("text",""):
-                return node
-        time.sleep(2)
-    raise AssertionError("Missing native UI text: "+value)
-
-def visible(value):
-    for node in ui().iter("node"):
-        if value in node.get("text",""):
-            return node
+def find(value, exact=False, document=None):
+    doc=ui() if document is None else document
+    for attr in ("text","content-desc"):
+        for n in doc.iter("node"):
+            text=n.get(attr,"")
+            if (text==value if exact else value in text):return n
     return None
 
-def tap(node):
-    coords=[int(x) for x in re.findall(r"\d+",node.attrib["bounds"])]
-    adb("shell","input","tap",str((coords[0]+coords[2])//2),str((coords[1]+coords[3])//2))
-
-def scroll_find(value, tries=10):
-    for _ in range(tries):
-        node=visible(value)
-        if node is not None: return node
-        adb("shell","input","swipe","540","1500","540","450","350")
+def wait_text(value,seconds=45,exact=False):
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        n=find(value,exact)
+        if n is not None:return n
         time.sleep(1)
+    raise AssertionError("Missing native UI text: "+value)
+
+def tap(n):
+    x=[int(a) for a in re.findall(r"\d+",n.attrib["bounds"])]
+    assert x[2]>x[0] and x[3]>x[1],n.attrib
+    adb("shell","input","tap",str((x[0]+x[2])//2),str((x[1]+x[3])//2))
+    time.sleep(.4)
+
+def scroll_find(value,tries=8,exact=False):
+    for _ in range(tries):
+        n=find(value,exact)
+        if n is not None:return n
+        adb("shell","input","swipe","540","1500","540","450","350")
+        time.sleep(.4)
     raise AssertionError("Could not locate "+value)
 
 def shot(label):
     with (EVIDENCE/(label+".png")).open("wb") as f:
-        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True,timeout=20)
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True,timeout=10)
     (EVIDENCE/(label+".xml")).write_text(ET.tostring(ui(),encoding="unicode"))
+
+def start():
+    adb("shell","am","start","-n",PKG+"/org.alilm.library.Main")
+    wait_text("A Repository of Knowledge and Scholarship")
+    wait_text("Catalogue up to date",60)
 
 def home():
     adb("shell","am","force-stop",PKG)
-    adb("shell","am","start","-n",PKG+"/org.alilm.library.Main")
-    wait_text("A Repository of Knowledge and Scholarship")
+    start()
 
-def open_book(title):
-    home()
-    tap(wait_text("Books"))
-    tap(scroll_find(title))
-    tap(scroll_find("Read online"))
+def nav(name):
+    tap(wait_text("Open navigation",exact=True))
+    tap(wait_text(name,exact=True))
+
+def open_book(name):
+    home();nav("Books");tap(scroll_find(name));tap(scroll_find("Read online",exact=True))
+
+def media_state():
+    return adb("shell","dumpsys","media_session")
+def wait_playing():
+    end=time.monotonic()+30
+    while time.monotonic()<end:
+        s=media_state()
+        if PKG in s and re.search(r"state=3\b",s) and "QA audio fixture" in s:return s
+        time.sleep(1)
+    raise AssertionError("Synthetic audio did not enter playing state")
 
 try:
+    print("Start native catalogue",flush=True)
     for name,pages in [("نوجوان",216),("مولوی بیزاریت",126)]:
-        open_book(name)
-        wait_text("1 / "+str(pages),120)
-        shot("reader-"+str(pages))
-        tap(wait_text("Next"));wait_text("2 / "+str(pages),120)
+        print("Reader",name,pages,flush=True);open_book(name)
+        wait_text("1 / "+str(pages),45,True);shot("reader-"+str(pages))
+        tap(wait_text("Next",exact=True));wait_text("2 / "+str(pages),45,True)
         shot("page-two-"+str(pages))
-        tap(wait_text("Contents"));wait_text("فہرست مضامین")
-        adb("shell","input","keyevent","4")
-        adb("shell","input","keyevent","4")
+        tap(wait_text("Contents",exact=True));wait_text("فہرست مضامین",20)
+        adb("shell","input","keyevent","4");adb("shell","input","keyevent","4")
     if os.getenv("TEST_API")=="35":
-        # Test the complete private offline workflow on Android 15.
-        home();tap(wait_text("Books"));tap(scroll_find("مولوی بیزاریت"))
-        tap(scroll_find("Save for offline use"));tap(wait_text("Download"))
-        wait_text("Book available offline.",600);shot("book-saved")
-        adb("shell","cmd","connectivity","airplane-mode","enable")
+        print("Full offline book",flush=True)
+        home();nav("Books");tap(scroll_find("مولوی بیزاریت"))
+        tap(scroll_find("Save for offline use",exact=True));tap(wait_text("Download",exact=True))
+        wait_text("Book available offline.",90,True);shot("book-saved")
+        STATE.write_text("offline")
         try:
-            tap(scroll_find("Read online"));wait_text("Offline copy",120)
-            shot("offline-reader")
+            tap(scroll_find("Read online",exact=True));wait_text("Offline copy",30);shot("offline-reader")
             adb("shell","input","keyevent","4")
-            tap(scroll_find("Remove offline book"));tap(wait_text("Remove"))
-            wait_text("Save for offline use")
-        finally:
-            adb("shell","cmd","connectivity","airplane-mode","disable")
-    print("Native catalogue, both readers, page navigation and contents passed.")
+            tap(scroll_find("Remove offline book",exact=True));tap(wait_text("Remove",exact=True))
+            scroll_find("Save for offline use",exact=True)
+        finally:STATE.write_text("initial")
+        print("Live refresh against private fixture",flush=True)
+        home();STATE.write_text("updated")
+        tap(wait_text("Refresh catalogue",exact=True));nav("Articles")
+        tap(wait_text("QA catalogue update",45));wait_text("Synthetic CMS article. Never published.",30);shot("cms-sync")
+        print("PDF fixture",flush=True)
+        home();nav("Articles");tap(scroll_find("QA PDF fixture"));tap(scroll_find("Read online",exact=True));wait_text("1 / 1",45,True);shot("pdf")
+        print("Background audio fixture",flush=True)
+        home();nav("Audio");tap(scroll_find("QA audio fixture"));tap(scroll_find("Play",exact=True));wait_playing()
+        adb("shell","input","keyevent","3");time.sleep(3);state=wait_playing()
+        (EVIDENCE/"media-session.txt").write_text(state)
+        adb("shell","am","force-stop",PKG)
+        print("Video fixture",flush=True)
+        home();nav("Videos");tap(scroll_find("QA video fixture"));tap(scroll_find("Play",exact=True));wait_text("Video ready",45,True);shot("video")
+        tap(wait_text("1×",exact=True));wait_text("1.25×",20,True)
+    print("Native reader acceptance passed for API",os.getenv("TEST_API"),flush=True)
 except Exception:
-    try: shot("failure")
-    except Exception: pass
+    try:shot("failure")
+    except Exception:pass
     raise
+finally:STATE.write_text("initial")

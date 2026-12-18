@@ -26,6 +26,7 @@ public class Reader extends Activity {
   final ExecutorService io = Executors.newSingleThreadExecutor();
 
   int count;
+  int lastLoaded=-1;
   volatile int request;
   void openPages(){
     key+=".page";
@@ -41,6 +42,7 @@ public class Reader extends Activity {
     btn("Previous",()->seek(index-1));
     btn("Next",()->seek(index+1));
     btn("Retry",()->seek(index));
+    btn("Go to page",()->{EditText input=new EditText(this);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);input.setHint("1–"+count);new AlertDialog.Builder(this).setTitle("Go to page").setView(input).setPositiveButton("Go",(d,n)->{try{seek(Integer.parseInt(input.getText().toString())-1);}catch(Exception e){Toast.makeText(this,"Enter a valid page number",Toast.LENGTH_SHORT).show();}}).setNegativeButton("Cancel",null).show();});
     web.setWebViewClient(new WebViewClient(){
       public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
         String n=req.getUrl().getLastPathSegment();
@@ -74,14 +76,15 @@ public class Reader extends Activity {
         JSONObject data=OfflineBooks.page(this,item,p);
         String image=data.getString("image");
         if(!image.matches("[A-Za-z0-9+/=]+"))throw new IOException();
-        StringBuilder html=new StringBuilder("<meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'><div style='position:relative'><img style='display:block;width:100%;"+(theme==1?"filter:invert(1)":"")+"' src='data:image/webp;base64,"+image+"'>");
-        if(p==1)html.append("<a style='position:absolute;inset:0' href='/contents'></a>");
+        StringBuilder html=new StringBuilder("<html lang='ur' dir='rtl'><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'><div style='position:relative'><img alt='Scanned page "+p+" of "+count+"' style='display:block;width:100%;"+(theme==1?"filter:invert(1)":"")+"' src='data:image/webp;base64,"+image+"'>");
+        if(p==1)html.append("<a style='position:absolute;inset:0' aria-label='فہرست مضامین' href='/contents'></a>");
         JSONArray links=data.getJSONArray("links");
         for(int j=0;j<links.length();j++){
           JSONArray row=links.getJSONArray(j);
-          html.append("<a href='/"+row.getInt(0)+"' style='position:absolute;right:6%;width:88%;top:"+row.getDouble(1)+"%;height:"+row.getDouble(2)+"%'></a>");
+          html.append("<a aria-label='صفحہ "+row.getInt(0)+"' href='/"+row.getInt(0)+"' style='position:absolute;right:6%;width:88%;top:"+row.getDouble(1)+"%;height:"+row.getDouble(2)+"%'></a>");
         }
         runOnUiThread(()->{if(request==tag&&!isDestroyed()){
+          lastLoaded=index;Store.prefs(this).edit().putInt(key,lastLoaded).apply();
           status.setText(p+" / "+count+(OfflineBooks.complete(this,item)?" · Offline copy":""));
           web.loadDataWithBaseURL("https://reader.invalid/",html.toString()+"</div>","text/html","UTF-8",null);
         }});
@@ -91,7 +94,8 @@ public class Reader extends Activity {
   void btn(String s, Runnable f) {
     Button b = new Button(this);
     b.setText(s);
-    b.setAllCaps(false);
+    b.setAllCaps(false);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));
+    if(s.equals("‹"))b.setContentDescription("Back");
     b.setOnClickListener(v -> f.run());
     bar.addView(b);
   }
@@ -107,7 +111,7 @@ public class Reader extends Activity {
     bar = new LinearLayout(this);
     tools.addView(bar);
     btn("‹", this::finish);
-    status = new TextView(this);
+    status = new TextView(this);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     root.addView(status);
     status.setText("Opening publication…");
     try {
@@ -125,8 +129,10 @@ public class Reader extends Activity {
     btn(
         "Bookmark",
         () -> {
+          if(count>0&&lastLoaded!=index){Toast.makeText(this,"Wait until this page loads",Toast.LENGTH_SHORT).show();return;}
           int value = position();
           String old = Store.prefs(this).getString(key + "marks", "");
+          if(java.util.Arrays.asList(old.split(",")).contains(Integer.toString(value))){Toast.makeText(this,"Already bookmarked",Toast.LENGTH_SHORT).show();return;}
           Store.prefs(this).edit().putString(key + "marks", old + value + ",").apply();
           Toast.makeText(this, "Bookmark added", 0).show();
         });
@@ -287,7 +293,7 @@ public class Reader extends Activity {
   }
 
   protected void onPause() {
-    if (key != null && (pdf != null || web != null))
+    if (key != null && count==0 && (pdf != null || web != null))
       Store.prefs(this).edit().putInt(key, position()).apply();
     super.onPause();
   }
@@ -305,3 +311,4 @@ public class Reader extends Activity {
     super.onDestroy();
   }
 }
+

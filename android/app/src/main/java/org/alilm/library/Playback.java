@@ -128,8 +128,9 @@ public class Playback extends Service {
       player.setDataSource(source);
       player.setOnPreparedListener(
           p -> {
+            if(p!=player)return;
             ready = true;
-            p.seekTo(Store.prefs(this).getInt(Store.key(this, slug, "time"), 0));
+            p.seekTo(Math.min(Store.prefs(this).getInt(Store.key(this, slug, "time"), 0),Math.max(0,p.getDuration()-1000)));
             session.setMetadata(
                 new MediaMetadata.Builder()
                     .putString(MediaMetadata.METADATA_KEY_TITLE, item.optString("title"))
@@ -147,6 +148,7 @@ public class Playback extends Service {
       player.setOnErrorListener(
           (p, a, b) -> {
             ready = false;
+            handler.post(()->android.widget.Toast.makeText(this,"Audio unavailable. Check the connection or offline copy.",android.widget.Toast.LENGTH_LONG).show());
             stopSelf();
             return true;
           });
@@ -200,6 +202,7 @@ public class Playback extends Service {
   void pause() {
     if (ready && player.isPlaying()) {
       player.pause();
+      audio.abandonAudioFocusRequest(focus);
       save();
       state();
     }
@@ -208,7 +211,8 @@ public class Playback extends Service {
   void rate(float r) {
     if (ready && r >= .5 && r <= 2) {
       speed = r;
-      player.setPlaybackParams(player.getPlaybackParams().setSpeed(r));
+      boolean wasPlaying=player.isPlaying();
+      try{player.setPlaybackParams(player.getPlaybackParams().setSpeed(r));if(!wasPlaying)player.pause();}catch(IllegalStateException ignored){}
       state();
     }
   }
@@ -289,3 +293,4 @@ public class Playback extends Service {
     return null;
   }
 }
+

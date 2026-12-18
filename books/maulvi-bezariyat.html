@@ -21,7 +21,7 @@ document.querySelector('form').onsubmit=e=>{e.preventDefault();go(Number(num.val
 $('prev').onclick=()=>go(page-1);$('next').onclick=()=>go(page+1);
 try{document.body.classList.toggle('dark',localStorage.getItem('ilm.reader.theme')==='dark')}catch{}
 $('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');try{localStorage.setItem('ilm.reader.theme',dark?'dark':'light')}catch{}};
-$('zoom').onclick=e=>{e.target.textContent=$('screen').classList.toggle('large')?'−':'＋'};
+$('zoom').setAttribute('aria-label','تصویر بڑی یا چھوٹی کریں');$('zoom').onclick=e=>{const large=$('screen').classList.toggle('large');e.target.textContent=large?'−':'＋';e.target.setAttribute('aria-pressed',String(large))};
 const normalize=s=>s.normalize('NFKD').replace(/[\p{M}ـ]/gu,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').toLowerCase();
 q.oninput=()=>document.querySelectorAll('nav a').forEach(a=>a.hidden=!normalize(a.textContent).includes(normalize(q.value.trim())));
 async function show(){
@@ -38,11 +38,12 @@ async function show(){
  try{
  const r=await fetch('maulvi-bezariyat/'+page+'.json');if(!r.ok)throw Error();const data=await r.json();if(id!==seq)return;
  const img=new Image();img.alt='مولوی بیزاریت · صفحہ '+page;img.src='data:image/webp;base64,'+data.image;await img.decode();if(id!==seq)return;
- paper.append(img);$('msg').textContent='';try{if(page>1)localStorage.setItem(key,page)}catch{}
+ paper.append(img);$('msg').textContent='';try{if(page>1)localStorage.setItem(key,page);localStorage.setItem('alilm.last',key.slice(4))}catch{}
  if(page===1){const a=document.createElement('a');a.href='#contents';a.style.inset='0';a.style.width='100%';a.setAttribute('aria-label','فہرست مضامین');paper.append(a)}
  for(const [n,y,h] of data.links){const a=document.createElement('a');a.href='#p'+n;a.style.top=y+'%';a.style.height=h+'%';a.setAttribute('aria-label','صفحہ '+n);paper.append(a)}
  }catch{if(id===seq){$('msg').textContent='صفحہ نہیں کھل سکا۔';$('retry').hidden=false}}
 }
 $('retry').onclick=show;onhashchange=show;show();
 </script><script defer src="offline.js"></script></html>
+
 

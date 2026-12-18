@@ -44,6 +44,23 @@ final class Store {
     return origin(origin(c)) + path;
   }
 
+  static JSONObject validateCatalogue(JSONObject data) throws Exception {
+    if(data.getInt("schema")!=1)throw new IOException("Unsupported catalogue");
+    org.json.JSONArray items=data.getJSONArray("items");
+    java.util.HashSet<String> ids=new java.util.HashSet<>();
+    for(int i=0;i<items.length();i++){
+      JSONObject p=items.getJSONObject(i);String slug=p.optString("slug");
+      if(!slug.matches("[a-z0-9]+(-[a-z0-9]+)*")||slug.length()>80||!ids.add(slug)||p.optString("title").trim().isEmpty()||!java.util.Arrays.asList("read","download").contains(p.optString("access")))throw new IOException("Invalid catalogue item");
+      for(String field:new String[]{"file","reader","cover","download","web","captions","url"}){
+        String v=p.optString(field);if(v.isEmpty())continue;
+        URI u=new URI(v);
+        if(!v.startsWith("/")||v.startsWith("//")||u.isAbsolute()||u.getRawAuthority()!=null||u.getFragment()!=null||v.contains("\\")||u.getPath().contains(".."))throw new IOException("Invalid catalogue resource");
+      }
+      org.json.JSONArray toc=p.optJSONArray("toc");if(toc!=null)for(int n=0;n<toc.length();n++){org.json.JSONArray row=toc.getJSONArray(n);if(row.getInt(0)<1||row.getInt(0)>p.optInt("pages")||row.getString(1).isEmpty())throw new IOException("Invalid contents");}
+    }
+    return data;
+  }
+
   static HttpURLConnection connect(String url) throws Exception {
     HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
     h.setInstanceFollowRedirects(false);
@@ -130,3 +147,4 @@ final class Store {
     return origin(c) + "|" + slug + "|" + option;
   }
 }
+

@@ -6,13 +6,14 @@ on:
     paths:
       - 'android/**'
       - 'scripts/android-smoke.py'
+      - 'scripts/android-fixture.py'
       - '.github/workflows/device-qa.yml'
 permissions:
   contents: read
 jobs:
   device:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -46,32 +47,49 @@ jobs:
           echo "$SDK/emulator" >> "$GITHUB_PATH"
           echo no | "$(dirname "$MANAGER")/avdmanager" create avd --force --name alilm-test --package "system-images;android-$API;google_apis;x86_64"
       - name: Build isolated native QA APK
-        run: bash android/build.sh
+        run: ALILM_FIXTURE=1 bash android/build.sh
       - name: Start emulator and test native readers
+        timeout-minutes: 15
         env:
           TEST_API: ${{ matrix.api }}
         run: |
           set -euo pipefail
+          mkdir -p device-evidence
+          cleanup() {
+            timeout 15 adb logcat -d -t 1000 > device-evidence/logcat.txt 2>&1 || true
+            timeout 10 adb shell dumpsys activity activities > device-evidence/activity.txt 2>&1 || true
+            cp "$RUNNER_TEMP/alilm-emulator.log" device-evidence/ 2>/dev/null || true
+            tail -80 "$RUNNER_TEMP/alilm-emulator.log" || true
+            timeout 10 adb emu kill || true
+            if [ -n "${EMU_PID:-}" ]; then kill "$EMU_PID" 2>/dev/null || true; fi
+            if [ -n "${SERVER_PID:-}" ]; then kill "$SERVER_PID" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
-          emulator -accel-check
-          emulator -avd alilm-test -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/alilm-emulator.log" 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 300 adb wait-for-device
-          timeout 360 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
-          adb shell input keyevent 82
-          adb shell wm size 1080x1920
-          adb shell wm density 360
-          adb install android/build/Al-Ilm-0.3.1-Native-QA.apk
-          python3 scripts/android-smoke.py
+          timeout 15 emulator -accel-check
+          python3 -u scripts/android-fixture.py > device-evidence/fixture.log 2>&1 & SERVER_PID=$!
+          timeout 90 bash -c 'until curl -fs http://127.0.0.1:8765/api/v1/catalog/ >/dev/null; do sleep 2; done'
+          emulator -avd alilm-test -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/alilm-emulator.log" 2>&1 & EMU_PID=$!
+          timeout 180 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(timeout 8 adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          echo "Emulator booted on API $TEST_API"
+          timeout 20 adb shell input keyevent 82
+          timeout 20 adb shell wm size 1080x1920
+          timeout 20 adb shell wm density 360
+          timeout 25 adb reverse tcp:8765 tcp:8765
+          timeout 60 adb install -g android/build/Al-Ilm-Local-Fixture-QA.apk
+          timeout 420 python3 -u scripts/android-smoke.py
       - name: Preserve diagnostics
         if: always()
+        timeout-minutes: 1
         run: |
           mkdir -p device-evidence
-          adb logcat -d -t 1200 > device-evidence/logcat.txt 2>&1 || true
           cp "$RUNNER_TEMP/alilm-emulator.log" device-evidence/ 2>/dev/null || true
+          ls -l device-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: Al-Ilm-Android-${{ matrix.api }}-QA-evidence
           path: device-evidence/
           retention-days: 14
+

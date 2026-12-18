@@ -57,9 +57,10 @@ jobs:
           bash android/build.sh
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -1)"
-          "$AAPT" dump badging android/build/Al-Ilm-0.3.1-Native-QA.apk | grep -F "package: name='org.alilm.library.nativeqa'"
+          "$AAPT" dump badging android/build/Al-Ilm-0.3.2-Native-QA.apk | grep -F "package: name='org.alilm.library.nativeqa'"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Al-Ilm-0.3.1-Native-QA
-          path: android/build/Al-Ilm-0.3.1-Native-QA.apk
+          name: Al-Ilm-0.3.2-Native-QA
+          path: android/build/Al-Ilm-0.3.2-Native-QA.apk
           retention-days: 14
+

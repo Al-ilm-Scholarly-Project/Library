@@ -615,3 +615,6 @@ html[dir=rtl] .nav-links a{text-align:start}
 #results .card a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ba985a;outline-offset:3px}
 #results .card .controls a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 @media(prefers-reduced-motion:reduce){#results .card a:hover>img{transform:none}}
+
+
+.sync-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-block:0.75rem}.sync-controls p{margin:0;flex:1;min-width:12rem}.sync-controls button{min-height:44px}.sync-controls button:disabled{opacity:.65}

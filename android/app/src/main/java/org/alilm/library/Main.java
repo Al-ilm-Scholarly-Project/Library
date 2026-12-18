@@ -23,6 +23,9 @@ public class Main extends Activity {
   String exportSlug = "";
   String section = "home", current = "", query = "", pending = "", category = "";
   boolean busy = false, active = false;
+  final Set<String> downloads=new HashSet<>();
+  String connection="";
+  Typeface urdu;
 
   final String[] ids = {
     "home", "books", "articles", "audio", "videos", "about", "search", "saved", "settings", "news"
@@ -74,9 +77,11 @@ public class Main extends Activity {
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
+    urdu=Typeface.createFromAsset(getAssets(),"urdu.ttf");
     if (b != null) {
       section = b.getString("section", "home");
       current = b.getString("current", "");
+      query=b.getString("query",""); category=b.getString("category","");
     }
     loadDisk();
     link(getIntent());
@@ -85,7 +90,7 @@ public class Main extends Activity {
 
   void loadDisk() {
     try {
-      catalog = Store.read(new File(Store.folder(this), "catalog.json"));
+      catalog = Store.validateCatalogue(Store.read(new File(Store.folder(this), "catalog.json")));
     } catch (Exception e) {
       catalog = new JSONObject();
     }
@@ -113,6 +118,7 @@ public class Main extends Activity {
     super.onSaveInstanceState(b);
     b.putString("section", section);
     b.putString("current", current);
+    b.putString("query",query);b.putString("category",category);
   }
 
   protected void onResume() {
@@ -166,14 +172,13 @@ public class Main extends Activity {
                       pending = "";
                       draw();
                     }
-                    status.setText("");
+                    connection="Catalogue up to date";status.setText(localized(connection));
                   });
               return;
             }
             if (h.getResponseCode() != 200) throw new IOException();
             String raw = Store.text(h.getInputStream());
-            JSONObject data = new JSONObject(raw);
-            if (data.getInt("schema") != 1) throw new IOException();
+            JSONObject data = Store.validateCatalogue(new JSONObject(raw));
             JSONArray items = data.getJSONArray("items");
             Set<String> allowed = new HashSet<>();
             for (int i = 0; i < items.length(); i++) {
@@ -198,13 +203,13 @@ public class Main extends Activity {
                     current = pending;
                     pending = ""; changed=true;
                   }
-                  if(changed)draw();else status.setText("");
+                  connection="Catalogue up to date";
+                  if(changed)draw();else status.setText(localized(connection));
                 });
           } catch (Exception e) {
             runOnUiThread(
                 () -> {
-                  if (!isDestroyed())
-                    status.setText("Offline · Showing the last available catalogue");
+                  if (!isDestroyed()&&origin.equals(Store.origin(this))) {connection=catalog.has("items")?"Offline · Showing the last available catalogue":"Unable to load catalogue · Tap Refresh catalogue";status.setText(localized(connection));}
                 });
           } finally {
             if (h != null) h.disconnect();
@@ -238,7 +243,7 @@ public class Main extends Activity {
       {"Download a copy","ڈاؤن لوڈ","تنزيل نسخة"},{"Purchase","خریدیں","شراء"},
       {"Show more","مزید دیکھیں","عرض المزيد"},{"Playback speed","رفتار","السرعة"},
       {"Reading appearance","مطالعے کی وضع","مظهر القراءة"},{"Privacy","رازداری","الخصوصية"},
-      {"Connect","رابطہ قائم کریں","اتصال"},{"Stop","روکیں","إيقاف"},
+      {"Connect","رابطہ قائم کریں","اتصال"},{"Refresh catalogue","فہرست تازہ کریں","تحديث الفهرس"},{"Open navigation","راستہ فہرست","فتح التنقل"},{"Catalogue up to date","فہرست تازہ ہے","الفهرس محدّث"},{"Remove offline book","آف لائن نقل ہٹائیں","إزالة النسخة المحلية"},{"Remove offline copy","آف لائن نقل ہٹائیں","إزالة النسخة المحلية"},{"Stop","روکیں","إيقاف"},
       {"Pause / resume","وقفہ یا دوبارہ آغاز","إيقاف مؤقت أو متابعة"}};
     for(String[] option:labels)if(option[0].equals(value))return option[lang()];
     return value;
@@ -259,7 +264,7 @@ public class Main extends Activity {
     LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
     params.bottomMargin=dp(8);
     b.setLayoutParams(params);
-    if(lang()==1)b.setTypeface(Typeface.createFromAsset(getAssets(),"urdu.ttf"));
+    if(lang()==1)b.setTypeface(urdu);
     b.setAllCaps(false);
     b.setOnClickListener(v -> action.run());
     body.addView(b);
@@ -300,7 +305,8 @@ public class Main extends Activity {
     head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
     Button menu = new Button(this);
     menu.setText("☰");
-    menu.setContentDescription(words[lang()][8] + " / " + words[lang()][0]);
+    menu.setContentDescription(localized("Open navigation"));
+    menu.setMinWidth(dp(48));menu.setMinHeight(dp(48));
     head.addView(menu);
     menu.setOnClickListener(
         v ->
@@ -315,12 +321,13 @@ public class Main extends Activity {
                     })
                 .show());
     ScrollView scroll = new ScrollView(this);
-    root.addView(scroll);
+    root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     body = new LinearLayout(this);
     body.setOrientation(1);
     body.setPadding(dp(20), dp(14), dp(20), dp(32));
     scroll.addView(body);
-    status = text("", 14);
+    status = text(localized(connection), 14);
+    status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     if (Store.origin(this).isEmpty() && !section.equals("settings")) {
       text("Connect to Al Ilm", 30);
       text("Enter the scholar’s library address to open the catalogue.", 18);
@@ -366,6 +373,7 @@ public class Main extends Activity {
       return;
     }
     text(words[lang()][Arrays.asList(ids).indexOf(section)], 32);
+    button("Refresh catalogue",()->{if(!busy){connection="Refreshing catalogue…";status.setText(localized(connection));sync();}});
     if (section.equals("home")) {
       text(lang()==1?"علم و تحقیق کا ذخیرہ":lang()==2?"مستودع العلم والبحث":"A Repository of Knowledge and Scholarship", 19);
       String last=Store.prefs(this).getString(Store.key(this,"","last"),"");
@@ -485,7 +493,7 @@ public class Main extends Activity {
     img.setAdjustViewBounds(true);img.setMaxHeight(dp(height));
     body.addView(img);
     io.execute(()->{try{
-      File local=Store.file(this,p,"-cover.cache");
+      File local=Store.file(this,p,"-"+p.optString("cover").hashCode()+"-cover.cache");
       if(!local.isFile())Store.fetch(this,p.optString("cover"),local,4L<<20);
       android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();opts.inSampleSize=2;
       android.graphics.Bitmap bm=android.graphics.BitmapFactory.decodeFile(local.getPath(),opts);
@@ -498,7 +506,7 @@ public class Main extends Activity {
     text(p.optString("kind") + "  ·  " + p.optString("language"), 15);
     TextView name = text(p.optString("title"), 32);
     if ("ur".equals(p.optString("language")))
-      name.setTypeface(Typeface.createFromAsset(getAssets(), "urdu.ttf"));
+      name.setTypeface(urdu);
     for (String k :
         new String[] {
           "subtitle",
@@ -522,7 +530,7 @@ public class Main extends Activity {
     final boolean readable=Arrays.asList("read","download").contains(p.optString("access"));
     if(readable && !p.optString("body").isEmpty()) {
       TextView content=text(p.optString("body"),20);
-      if("ur".equals(p.optString("language")))content.setTypeface(Typeface.createFromAsset(getAssets(),"urdu.ttf"));
+      if("ur".equals(p.optString("language")))content.setTypeface(urdu);
       content.setTextIsSelectable(true);
     }
     if(readable&&!p.optString("source_url").isEmpty())button("Open publication or media",()->open(p.optString("source_url")));
@@ -541,22 +549,28 @@ public class Main extends Activity {
             if (p.optString("kind").equals("audio")) startForegroundService(i);
             else startActivity(i);
           });
-    if ("audio".equals(p.optString("kind")) && !p.optString("file").isEmpty()) {
+    if (readable && "audio".equals(p.optString("kind")) && !p.optString("file").isEmpty()) {
       button("Pause / resume", () -> control("toggle"));
       button("Playback speed", () -> control("speed"));
       button("Stop", () -> control("stop"));
     }
-    if (p.optString("youtube").matches("[A-Za-z0-9_-]{11}"))
+    if (readable && p.optString("youtube").matches("[A-Za-z0-9_-]{11}"))
       button(
           "Watch on YouTube",
           () -> open("https://www.youtube.com/watch?v=" + p.optString("youtube")));
     if (!p.optString("purchase").isEmpty()) button("Purchase", () -> open(p.optString("purchase")));
     if(OfflineBooks.permitted(p)){
       if(OfflineBooks.complete(this,p))button("Remove offline book",()->new AlertDialog.Builder(this).setMessage("Remove this offline copy?").setPositiveButton("Remove",(a,b)->{OfflineBooks.remove(this,p);draw();}).setNegativeButton("Cancel",null).show());
+      else if(downloads.contains(p.optString("slug")))text("Downloading book…",16);
       else button("Save for offline use",()->offlineBook(p));
     } else if (p.optString("access").equals("download")
         && (!p.optString("reader").isEmpty() || !p.optString("download").isEmpty() || !p.optString("file").isEmpty()))
-      button("Save for offline use", () -> offline(p));
+      {
+      try {File savedFile=Store.file(this,p,offlineSuffix(p));
+      if(savedFile.isFile())button("Remove offline copy",()->new AlertDialog.Builder(this).setMessage("Remove this offline copy?").setPositiveButton("Remove",(a,b)->{if(savedFile.delete())draw();else status.setText("Unable to remove the copy");}).setNegativeButton("Cancel",null).show());
+      else if(downloads.contains(p.optString("slug")))text("Downloading…",16);
+      else button("Save for offline use", () -> offline(p));}catch(Exception e){text("Offline storage unavailable",16);}
+      }
     if ("download".equals(p.optString("access"))&&!p.optString("download").isEmpty())
       button(
           "Download a copy",
@@ -643,16 +657,17 @@ public class Main extends Activity {
   }
 
   void offlineBook(JSONObject p){
-    if(!OfflineBooks.permitted(p))return;
+    if(!OfflineBooks.permitted(p)||downloads.contains(p.optString("slug")))return;
     new AlertDialog.Builder(this).setTitle("Save book for offline reading").setMessage("Download all "+p.optInt("pages")+" pages for private reading on this device?").setNegativeButton("Cancel",null).setPositiveButton("Download",(dialog,n)->{
-      status.setText("Downloading book…");
+      downloads.add(p.optString("slug"));status.setText("Downloading book…");
       io.execute(()->{try{OfflineBooks.download(this,p,(done,total)->runOnUiThread(()->{if(!isDestroyed())status.setText("Downloading "+done+" / "+total);}));
-        runOnUiThread(()->{if(!isDestroyed()){draw();status.setText("Book available offline.");}});
-      }catch(Exception e){runOnUiThread(()->{if(!isDestroyed())status.setText("Download interrupted; retry while connected.");});}});
+        runOnUiThread(()->{downloads.remove(p.optString("slug"));if(!isDestroyed()){draw();status.setText("Book available offline.");}});
+      }catch(Exception e){runOnUiThread(()->{downloads.remove(p.optString("slug"));if(!isDestroyed())status.setText("Download interrupted; retry while connected.");});}});
     }).show();
   }
 
   void offline(JSONObject p) {
+    if(!downloads.add(p.optString("slug")))return;
     status.setText("Downloading…");
     io.execute(
         () -> {
@@ -662,9 +677,9 @@ public class Main extends Activity {
                     ? p.optString("reader") + "?format=json"
                     : (p.optString("download").isEmpty()?p.optString("file"):p.optString("download"));
             Store.fetch(this, path, Store.file(this, p, offlineSuffix(p)), 512L << 20);
-            runOnUiThread(() -> status.setText("Available offline"));
+            runOnUiThread(() -> {downloads.remove(p.optString("slug"));if(!isDestroyed()){draw();status.setText("Available offline");}});
           } catch (Exception e) {
-            runOnUiThread(() -> status.setText("Download interrupted. Tap to try again."));
+            runOnUiThread(() -> {downloads.remove(p.optString("slug"));if(!isDestroyed())status.setText("Download interrupted. Tap to try again.");});
           }
         });
   }
@@ -681,10 +696,12 @@ public class Main extends Activity {
         "Connect",
         () -> {
           try {
+            if(!downloads.isEmpty()||busy){address.setError("Wait for the current operation to finish.");return;}
             String url = Store.origin(address.getText().toString());
             
             Store.prefs(this).edit().putString("origin", url).apply();
             loadDisk();
+            connection=""; current="";category="";
             section = "home";
             draw();
             sync();
@@ -735,3 +752,4 @@ public class Main extends Activity {
     throw new IOException("Unavailable");
   }
 }
+

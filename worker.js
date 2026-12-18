@@ -1,5 +1,5 @@
 'use strict';
-const shell='alilm-shell-v3.1',content='alilm-content-v2';
+const shell='alilm-shell-v3.2',content='alilm-content-v2';
 const base=self.registration.scope;
 const files=['./','index.html','library.js','style.css','mark.svg','catalog.json','manifest.webmanifest','privacy/'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -23,6 +23,7 @@ async function bookFallback(request){
  }
  return null;
 }
+function offlineResponse(saved){const h=new Headers(saved.headers);h.set('X-AlIlm-Offline','1');return new Response(saved.body,{status:200,headers:h})}
 async function serve(request){
  const url=new URL(request.url);
  const resource=url.pathname.slice(new URL(base).pathname.length);
@@ -41,11 +42,15 @@ async function serve(request){
  }
  try{
   const response=await fetch(request);
-  if(isShell&&response.status===200)await cache.put(key,response.clone());
+  if(isShell&&response.status===200){
+   if(resource==='catalog.json'){try{const c=await response.clone().json();if(c.schema!==1||!Array.isArray(c.items)||c.items.some(p=>!p||typeof p.title!=='string'||!p.slug))throw Error();await cache.put(key,response.clone())}catch{return saved?offlineResponse(saved):new Response('Invalid catalogue',{status:503})}}
+   else await cache.put(key,response.clone());
+  }
   return response;
- }catch{return saved||await bookFallback(request)||new Response('Offline',{status:503})}
+ }catch{return saved?(resource==='catalog.json'?offlineResponse(saved):saved):await bookFallback(request)||new Response('Offline',{status:503})}
 }
 self.addEventListener('fetch',event=>{
  if(event.request.method==='GET'&&event.request.url.startsWith(base)&&!event.request.url.startsWith(new URL('admin/',base).href))event.respondWith(serve(event.request));
 });
+
 

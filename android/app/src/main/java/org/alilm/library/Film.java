@@ -22,6 +22,7 @@ public class Film extends Activity {
     LinearLayout layout = new LinearLayout(this);
     layout.setOrientation(1);
     setContentView(layout);
+    TextView status=new TextView(this);status.setText("Opening video…");status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);layout.addView(status);
     video = new VideoView(this);
     layout.addView(video, new LinearLayout.LayoutParams(-1, 0, 1));
     Button speed = new Button(this);
@@ -31,7 +32,7 @@ public class Film extends Activity {
         v -> {
           if (player != null) {
             rate = rate >= 2 ? 1 : rate + .25f;
-            player.setPlaybackParams(player.getPlaybackParams().setSpeed(rate));
+            try{player.setPlaybackParams(player.getPlaybackParams().setSpeed(rate));}catch(IllegalStateException ignored){}
             speed.setText(rate + "×");
           }
         });
@@ -45,14 +46,15 @@ public class Film extends Activity {
               ? local.getPath()
               : Store.url(this, item.optString("file"));
       video.setVideoURI(Uri.parse(src));
+      video.setOnErrorListener((p,w,e)->{status.setText("Video unavailable. Check the connection.");return true;});
       MediaController controls = new MediaController(this);
       controls.setAnchorView(video);
       video.setMediaController(controls);
       video.setOnPreparedListener(
           p -> {
             player = p;
-            video.seekTo(Store.prefs(this).getInt(key, 0));
-            video.start();
+            video.seekTo(Math.min(Store.prefs(this).getInt(key, 0),Math.max(0,p.getDuration()-1000)));
+            video.start();status.setText("Video ready");
           });
       if (!item.optString("captions").isEmpty())
         new Thread(
@@ -89,3 +91,4 @@ public class Film extends Activity {
     super.onPause();
   }
 }
+

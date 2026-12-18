@@ -13,7 +13,8 @@ function save(k,v){try{localStorage.setItem('alilm.'+k,v)}catch{}}
 function list(k){try{return JSON.parse(pref(k,'[]'))}catch{return []}}
 const saved=new Set(list('saved'));
 let language=Object.hasOwn(labels,pref('locale'))?pref('locale'):'en';
-let t=labels[language].split('|'), data,raw='',limit=18,view=0;
+let t=labels[language].split('|'), data,raw='',limit=18,view=0,refreshing=false;
+const extra={en:['Refresh catalogue','Catalogue up to date','Refreshing…','Scanned page','Media unavailable. Check your connection or offline copy.'],ur:['فہرست تازہ کریں','فہرست تازہ ہے','تازہ ہو رہی ہے…','اسکین شدہ صفحہ','میڈیا دستیاب نہیں۔ انٹرنیٹ یا آف لائن نقل چیک کریں۔'],ar:['تحديث الفهرس','الفهرس محدّث','جارٍ التحديث…','صفحة ممسوحة','الوسائط غير متاحة. تحقق من الاتصال أو النسخة المحلية.']};
 function node(parent,tag,text,cls){
  const e=document.createElement(tag);
  if(text!==undefined)e.textContent=text;
@@ -46,7 +47,7 @@ function translate(){
  document.querySelectorAll('footer a').forEach((a,i)=>a.textContent=[t[43],t[44],t[32]+' · APK'][i]);
  $('query').placeholder=t[10];$('query').setAttribute('aria-label',t[10]);$('language').options[0].text=t[11];
  Array.from($('sort').options).forEach((o,i)=>o.text=t[13+i]);
- $('more').textContent=t[16];subjects();
+ $('more').textContent=t[16];$('refreshCatalogue').textContent=extra[language][0];subjects();
 }
 function subjects(){
  const old=$('subject').value;
@@ -66,11 +67,13 @@ function saveButton(parent,p){
 function bookmarkKey(p){return 'marks.'+p.slug}
 function play(p,box){
  const audio=p.kind==='audio',holder=audio?$('player'):box;
- if(audio){holder.hidden=false;holder.replaceChildren();node(holder,'strong',p.title)}
- const player=node(holder,p.kind);player.controls=true;player.preload='metadata';player.src=local(p.file);
+ if(audio){holder.querySelector('audio')?.pause();holder.hidden=false;holder.replaceChildren();node(holder,'strong',p.title)}
+ const player=node(holder,p.kind);player.controls=true;player.preload='metadata';player.setAttribute('aria-label',p.title);player.src=local(p.file);
+ const mediaStatus=node(holder,'p','');mediaStatus.setAttribute('role','status');player.onerror=()=>{mediaStatus.textContent=extra[language][4]};
  if(p.captions){const track=node(player,'track');track.kind='subtitles';track.src=local(p.captions);track.srclang=p.language;track.default=true}
  const key='time.'+p.slug;
- player.onloadedmetadata=()=>{player.currentTime=Math.min(+pref(key,0),player.duration||0)};
+ player.onloadedmetadata=()=>{if(Number.isFinite(player.duration))player.currentTime=Math.max(0,Math.min(+pref(key,0)||0,Math.max(0,player.duration-1)))};
+ player.onended=()=>save(key,'0');
  player.ontimeupdate=()=>save(key,Math.floor(player.currentTime));
  const speed=node(holder,'select');speed.setAttribute('aria-label','Playback speed');
  for(const n of [.75,1,1.25,1.5,2])speed.add(new Option(n+'×',n,false,n===1));
@@ -86,17 +89,18 @@ function play(p,box){
 async function offlineButton(parent,p){
  const paths=[p.reader,p.file,p.captions,p.cover,p.download].filter(Boolean).map(local);
  if(!paths.length||!('caches'in window)||p.access!=='download')return;
- const cache=await caches.open('alilm-content-v2');
+ const cache=await caches.open('alilm-content-v2').catch(()=>null);if(!cache)return;
  const key='offline.'+p.slug;
  const b=button(parent,'',async()=>{
  b.disabled=true;
  try{
- if(pref(key)===(p.updated||'1')){for(const path of paths)await cache.delete(path);save(key,'')}
+ if(pref(key)===(p.updated||'1')){if(!confirm(t[47]+'?'))return;for(const path of paths)await cache.delete(path);save(key,'')}
  else{await cache.addAll(paths);save(key,p.updated||'1');saved.add(p.slug);save('saved',JSON.stringify([...saved]));parent.querySelector('[aria-pressed]')?.setAttribute('aria-pressed','true');const s=parent.querySelector('[aria-pressed]');if(s)s.textContent=t[22]}
  update();
  }catch{b.textContent=t[57]}finally{b.disabled=false}
  });
  function update(){b.textContent=pref(key)===(p.updated||'1')?t[47]:t[45]}
+ if(pref(key)===(p.updated||'1')&&!(await Promise.all(paths.map(path=>cache.match(path)))).every(Boolean))save(key,'');
  update();
 }
 function reader(box,p,html){
@@ -180,7 +184,7 @@ function render(){
  const a=link($('sections'),t[tabs.indexOf(k)],'#'+k);if(k===page)a.setAttribute('aria-current','page');
  }
  const last=data.items.find(p=>p.slug===pref('last'));
- if(last&&!term){$('resume').hidden=false;node($('resume'),'span',t[23]);link($('resume'),last.title+' · '+pref('pos.'+last.slug,'0')+'%','#p/'+last.slug)}
+ if(last&&!term){$('resume').hidden=false;node($('resume'),'span',t[23]);const scanned=last.web&&last.pages;let n=0;try{n=Number(localStorage.getItem('ilm.'+last.slug))||1}catch{};link($('resume'),last.title+' · '+(scanned?extra[language][3]+' '+n:pref('pos.'+last.slug,'0')+'%'),scanned?local(last.web)+'#p'+n:'#p/'+last.slug)}
  let items=data.items.filter(p=>{
  if(lang&&p.language!==lang||subject&&subject!==p.category)return false;
  if(page==='saved'&&!saved.has(p.slug))return false;
@@ -210,11 +214,23 @@ function navigate(){
 window.addEventListener('hashchange',navigate);
 $('filters').onsubmit=e=>{e.preventDefault();render()};
 $('filters').oninput=()=>{limit=18;render()};$('more').onclick=()=>{limit+=18;render()};
-async function refresh(){
+function validatePublic(c){
+ if(c?.schema!==1||!Array.isArray(c.items))throw Error('Invalid catalogue');
+ const ids=new Set();
+ for(const p of c.items){
+  if(!p||typeof p.title!=='string'||!p.title.trim()||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug||'')||ids.has(p.slug)||!['read','download'].includes(p.access))throw Error('Invalid publication');
+  ids.add(p.slug);for(const key of ['cover','reader','file','download','web','captions','url'])if(p[key])local(p[key]);
+  if(p.toc&&(!Array.isArray(p.toc)||p.toc.some(row=>!Array.isArray(row)||!Number.isInteger(row[0])||row[0]<1||row[0]>p.pages||typeof row[1]!=='string')))throw Error('Invalid contents');
+ }
+ return c;
+}
+async function refresh(manual=false){
+ if(refreshing)return;refreshing=true;$('refreshCatalogue').disabled=true;if(manual===true)$('connection').textContent=extra[language][2];
  try{
- const r=await fetch('catalog.json',{cache:'no-cache'});if(!r.ok)throw Error();
- const next=await r.text();$('connection').textContent=navigator.onLine?'':t[40];if(raw===next)return;
- const json=JSON.parse(next);if(json.schema!==1||!Array.isArray(json.items))throw Error();
+ const r=await fetch('catalog.json',{cache:'no-store',signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined});if(!r.ok)throw Error();
+ const next=await r.text();const json=validatePublic(JSON.parse(next));
+ const offline=r.headers.get('X-AlIlm-Offline')==='1'||!navigator.onLine;
+ $('connection').textContent=offline?t[40]:extra[language][1];if(raw===next)return;
  const first=!data;
  const current=location.hash.slice(3);
  const prior=data?.items.find(p=>p.slug===current);
@@ -222,8 +238,10 @@ async function refresh(){
  if(first)navigate();
  else if(!location.hash.startsWith('#p/')||!prior||JSON.stringify(prior)!==JSON.stringify(data.items.find(p=>p.slug===current)))render();
  if('caches'in window){const cache=await caches.open('alilm-content-v2');const permitted=new Set(data.items.filter(p=>p.access==='download').flatMap(p=>[p.reader,p.file,p.captions,p.cover,p.download]).filter(Boolean).map(local));for(const entry of await cache.keys())if(!permitted.has(entry.url))await cache.delete(entry)}
- }catch{$('connection').textContent=data?t[40]:t[41]}
+ }catch{$('connection').textContent=data?t[40]:t[41]}finally{refreshing=false;$('refreshCatalogue').disabled=false}
 }
+$('refreshCatalogue').onclick=()=>refresh(true);
 translate();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
 window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./worker.js').catch(()=>{});
+

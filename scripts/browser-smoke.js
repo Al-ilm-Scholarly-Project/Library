@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
  await page.waitForFunction(()=>[...document.querySelectorAll('#results img')].every(i=>i.complete&&i.naturalWidth>0));
  for(const slug of ['nawjawan','maulvi-bezariyat']){
   await page.goto(base+'books/'+slug+'.html#p1');await page.locator('#paper img').waitFor();assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
-  await page.locator('#next').click();await page.waitForURL('**#p2');await page.waitForFunction(()=>document.querySelector('#paper img')?.alt.endsWith('2'));
+  await page.locator('#next').focus();await page.keyboard.press('Enter');await page.waitForURL('**#p2');await page.waitForFunction(()=>document.querySelector('#paper img')?.alt.endsWith('2'));
   await page.locator('a[href="#contents"]').first().click();await page.locator('#contents').waitFor({state:'visible'});
  }
  let latest=structuredClone(catalogue),writes=0,sha='abc',pending=null,gitWrites=0;
@@ -44,9 +44,13 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
   if(endpoint==='refs/heads/main'){assert.equal(req.postDataJSON().force,false);assert.ok(pending);latest=pending;sha='file-change';gitWrites++;return route.fulfill({json:{object:{sha:'mock-file-commit'}},headers:cors})}
   return route.fulfill({status:400,headers:cors});
  });
+ await context.route(base+'catalog.json',r=>r.fulfill({json:latest}));
+ const publicPage=await context.newPage();await publicPage.goto(base+'#articles');await publicPage.locator('#refreshCatalogue').waitFor();
  await page.goto(base+'admin/');await page.locator('#token').fill('mock-test-only');await page.locator('#connect').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Catalogue loaded'));
  await page.locator('[name=title]').fill('Test only');await page.locator('[name=slug]').fill('test-only');await page.locator('[name=body]').fill('Synthetic fixture never sent to GitHub.');await page.locator('#editor button[type=submit]').click();await page.locator('#publish').waitFor({state:'visible'});assert.equal(writes,0);
  page.once('dialog',d=>d.accept());await page.locator('#publish').click();try{await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Published to GitHub'),null,{timeout:10000})}catch(e){console.error('CMS status:',await page.locator('#status').textContent(),'mock writes:',writes,'browser errors:',errs);throw e}assert.equal(writes,1);assert.equal(await page.locator('[name=title]').inputValue(),'');assert.deepEqual(latest.items.slice(0,catalogue.items.length),catalogue.items);
+ await publicPage.locator('#refreshCatalogue').click();await publicPage.getByText('Test only',{exact:true}).first().waitFor();
+ assert.equal(await publicPage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
  await page.locator('[name=title]').fill('Fixture PDF');await page.locator('[name=slug]').fill('fixture-pdf');
  await page.locator('[name=kind]').selectOption('research');await page.locator('[name=access]').selectOption('download');
  await page.locator('#attachment').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic fixture')});
@@ -75,4 +79,5 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
  await offline.close();console.log('Full offline save, offline reload, page navigation and removal passed on both books.');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+
 

@@ -7,3 +7,6 @@ Run `bash android/build.sh` with JDK 17+ and Android SDK platform 36 / build too
 The app uses the authoritative public catalogue and supports scanned page reading, private offline reading of only the two existing books, PDF reading, plain-text CMS articles, HTTPS external links, native audio/video players, bookmarks, normalized Urdu/Arabic catalogue search and subject filtering. All 342 existing book pages remain unchanged. The alternative-origin push notification integration is disabled in this QA package because the GitHub Pages backend does not provide it.
 
 Validation still required: install on Android 14/15/16, verify both books online/offline, CMS updates, background audio and video using authorized test media, full accessibility review, production signing and Play policy readiness.
+
+
+The emulator acceptance workflow builds a separate local-fixture package, never distributed as the public or native QA APK. It serves the immutable actual book pages from the runner and generated test-only audio/video/PDF/updates over an ADB loopback; no real publication is made. The default build permits HTTPS only and still points to the independent website.
