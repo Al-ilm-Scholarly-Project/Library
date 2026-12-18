@@ -2,7 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-BT="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+BT="$SDK/build-tools/36.0.0"
+test -x "$BT/apksigner"
 PLATFORM="$SDK/platforms/android-36/android.jar"
 SRC="$ROOT/android/app/src/main"
 OUT="$ROOT/android/build"
@@ -32,7 +33,7 @@ if [ "$RELEASE" = 1 ]; then
   esac
   ORIGINAL_CODE="$("$BT/aapt" dump badging "$ROOT/Al-Ilm.apk" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
   test "$ORIGINAL_CODE" -lt 7
-  ORIGINAL_CERT="$("$BT/apksigner" verify --print-certs "$ROOT/Al-Ilm.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+  ORIGINAL_CERT="$("$BT/apksigner" verify --print-certs "$ROOT/Al-Ilm.apk" | awk '/certificate SHA-256 digest:/ {print $NF}' | sort -u)"
   test "${#ORIGINAL_CERT}" = 64
   sed -i 's/org.alilm.library.nativeqa/org.alilm.library/g;s/Al Ilm Native QA/Al Ilm/g;s/0.3.3-native-qa/0.3.3/g' "$WORK/AndroidManifest.xml"
   APK="$OUT/Al-Ilm-0.3.3-Release-Candidate.apk"
@@ -66,7 +67,7 @@ jar cf "$WORK/classes.jar" -C "$WORK/classes" .
 "$BT/zipalign" -f -p 4 "$WORK/base.apk" "$WORK/aligned.apk"
 if [ "$RELEASE" = 1 ]; then
   "$BT/apksigner" sign --ks "$ALILM_KEYSTORE" --ks-key-alias "$ALILM_KEY_ALIAS" --ks-pass env:ALILM_STORE_PASSWORD --key-pass env:ALILM_KEY_PASSWORD --out "$WORK/candidate.apk" "$WORK/aligned.apk"
-  CANDIDATE_CERT="$("$BT/apksigner" verify --print-certs "$WORK/candidate.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+  CANDIDATE_CERT="$("$BT/apksigner" verify --print-certs "$WORK/candidate.apk" | awk '/certificate SHA-256 digest:/ {print $NF}' | sort -u)"
   if [ "$ORIGINAL_PACKAGE" = org.alilm.library ] && [ "$CANDIDATE_CERT" != "$ORIGINAL_CERT" ]; then echo "Release refused: signing certificate does not match existing production APK." >&2; exit 1; fi
   if [ "$ORIGINAL_PACKAGE" = org.alilm.library.preview ] && [ "$CANDIDATE_CERT" = "$ORIGINAL_CERT" ]; then echo "Release refused: do not reuse the disposable preview signing key." >&2; exit 1; fi
   mv "$WORK/candidate.apk" "$APK"
