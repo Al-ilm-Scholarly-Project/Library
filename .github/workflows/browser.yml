@@ -11,6 +11,8 @@ on:
       - 'library.js'
       - 'index.html'
       - 'scripts/browser-smoke.js'
+      - 'scripts/browser-media-smoke.js'
+      - 'scripts/android-fixture.py'
       - '.github/workflows/browser.yml'
   workflow_dispatch:
 permissions:
@@ -29,3 +31,15 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then "$RUNNER_TEMP/alilm-qa/node_modules/.bin/playwright" install chromium; fi
           node scripts/browser-smoke.js
+
+      - name: Exercise private audio, video and PDF fixtures
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/alilm-qa/node_modules/playwright"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          python3 -u scripts/android-fixture.py > "$RUNNER_TEMP/fixture.log" 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true; cat "$RUNNER_TEMP/fixture.log"' EXIT
+          timeout 20 bash -c 'until curl -fs http://127.0.0.1:8765/api/v1/catalog/ >/dev/null; do sleep 1; done'
+          echo updated > /tmp/alilm-fixture-state
+          timeout 90 node scripts/browser-media-smoke.js
