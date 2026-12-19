@@ -44,7 +44,7 @@ function translate(){
  document.querySelector('.eyebrow').textContent=[t[1],t[2],t[3]].join(' · ');
  document.querySelector('.btn-primary').textContent=t[31];
  document.querySelector('.btn-outline[download]').textContent=t[32];
- document.querySelector('.writings-action').textContent=t[2];
+ const writingsAction=document.querySelector('.writings-action');if(writingsAction)writingsAction.textContent=t[2];
  document.querySelectorAll('footer .footer-nav a').forEach((a,i)=>a.textContent=[t[43],t[44],t[32]+' · APK'][i]);
  $('query').placeholder=t[10];$('query').setAttribute('aria-label',t[10]);$('language').options[0].text=t[11];
  Array.from($('sort').options).forEach((o,i)=>o.text=t[13+i]);
