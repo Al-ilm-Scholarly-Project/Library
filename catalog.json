@@ -1,6 +1,11 @@
 {
   "schema": 1,
-  "profile": null,
+  "profile": {
+    "name": "Al Ilm · العلم",
+    "biography": "Al Ilm is a scholarly endeavour and an inclusive intellectual space for exploring Islamic knowledge and contemporary thought through study, research, books, writings and lectures.\n\nالعلم ایک علمی و تحقیقی کاوش اور فکری پلیٹ فارم ہے، جہاں اسلامی علوم کے ساتھ عصری افکار، علمی مباحث اور جدید مسائل کا مطالعہ کتابوں، تحریروں اور دروس کے ذریعے کیا جا سکتا ہے۔\n\nPlatform contact: Mehraj Hasan Wani",
+    "contact": "mehrajwan771@gmail.com",
+    "official_links": "https://www.instagram.com/themonotheist1\nhttps://www.facebook.com/share/19zCHe2Qod/\nhttps://x.com/monotheist771"
+  },
   "items": [
     {
       "title": "نوجوان",
@@ -329,6 +334,22 @@
         ]
       ],
       "pages": 126
+    },
+    {
+      "title": "کرنے کا کام!",
+      "author": "محسن خان",
+      "language": "ur",
+      "slug": "karne-ka-kaam",
+      "kind": "article",
+      "reader": "/articles/karne-ka-kaam.json",
+      "web": "/articles/karne-ka-kaam.html",
+      "url": "/articles/karne-ka-kaam.html",
+      "access": "read",
+      "format": ".html",
+      "featured": true,
+      "published": "2026-12-19",
+      "updated": "2026-12-19",
+      "category": "دینی و فکری مباحث"
     }
   ],
   "categories": [
