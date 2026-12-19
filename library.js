@@ -2,9 +2,9 @@
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const labels = {
- en:'Home|Books|Writings|Audio|Videos|About|Saved|News|All|Books and Manuscripts|Search all publications|All languages|All subjects|Newest first|Title A–Z|Oldest first|Show more|No publications yet.|No matching publications.|Your saved list is empty.|Biography awaiting publication.|Save|Saved ✓|Continue reading|Share|Copy link|Download|Purchase|Read|Listen|Back to library|Explore the library|Android preview|Dark mode|Light mode|Sepia|Find in text|Bookmark|Bookmarks|Related publications|You are offline. Showing the last available catalogue.|Unable to load the catalogue. Retrying…|A Repository of Knowledge and Scholarship|Announcements and events|Privacy|Save offline|Available offline|Remove offline copy|This item is unavailable offline.|Search results|Watch|Contents|Transcript|Preview|Close|Next|Link copied|Try again|Recently published',
- ur:'صفحۂ اول|کتابیں|تحریریں|آڈیو|ویڈیوز|تعارف|محفوظ|خبریں|تمام|کتابیں اور مخطوطات|تمام اشاعتوں میں تلاش کریں|تمام زبانیں|تمام موضوعات|جدید ترین|بلحاظ عنوان|قدیم ترین|مزید دکھائیں|ابھی کوئی اشاعت دستیاب نہیں۔|کوئی نتیجہ نہیں ملا۔|ابھی کچھ محفوظ نہیں کیا گیا۔|تعارف ابھی شائع نہیں ہوا۔|محفوظ کریں|محفوظ ✓|مطالعہ جاری رکھیں|شیئر کریں|ربط نقل کریں|ڈاؤن لوڈ|خریدیں|پڑھیں|سنیں|کتب خانے میں واپس|کتب خانہ دیکھیں|اینڈرائڈ ایپ|تاریک|روشن|خاکی|متن میں تلاش|نشان لگائیں|نشانات|متعلقہ اشاعتیں|آپ آف لائن ہیں۔ آخری دستیاب فہرست دکھائی جا رہی ہے۔|فہرست دستیاب نہیں۔ دوبارہ کوشش جاری ہے۔|علم و تحقیق کا ذخیرہ|اعلانات اور تقریبات|رازداری|آف لائن محفوظ کریں|آف لائن دستیاب|آف لائن نقل ہٹائیں|یہ اشاعت آف لائن دستیاب نہیں۔|نتائجِ تلاش|دیکھیں|فہرستِ مضامین|تحریری متن|اقتباس|بند کریں|اگلا|ربط نقل ہو گیا|دوبارہ کوشش کریں|تازہ اشاعتیں',
- ar:'الرئيسية|الكتب|المقالات|الصوتيات|المرئيات|عن المؤلف|المحفوظات|الأخبار|الكل|الكتب والمخطوطات|البحث في جميع المنشورات|كل اللغات|كل الموضوعات|الأحدث|حسب العنوان|الأقدم|عرض المزيد|لا توجد منشورات بعد.|لا توجد نتائج.|لا توجد محفوظات.|لم تنشر السيرة بعد.|حفظ|محفوظ ✓|متابعة القراءة|مشاركة|نسخ الرابط|تنزيل|شراء|قراءة|استماع|العودة إلى المكتبة|تصفح المكتبة|تطبيق أندرويد|داكن|فاتح|بني|البحث في النص|إضافة علامة|العلامات|منشورات ذات صلة|أنت غير متصل. نعرض آخر فهرس متاح.|تعذر تحميل الفهرس. نعيد المحاولة…|مستودع العلم والبحث|الإعلانات والفعاليات|الخصوصية|حفظ دون اتصال|متاح دون اتصال|إزالة النسخة المحلية|غير متاح دون اتصال.|نتائج البحث|مشاهدة|المحتويات|النص|معاينة|إغلاق|التالي|تم نسخ الرابط|حاول مرة أخرى|أحدث المنشورات'
+ en:'Home|Books|Writings|Audio|Videos|About Al Ilm|Saved|News|All|Books and Manuscripts|Search all publications|All languages|All subjects|Newest first|Title A–Z|Oldest first|Show more|No publications yet.|No matching publications.|Your saved list is empty.|Biography awaiting publication.|Save|Saved ✓|Continue reading|Share|Copy link|Download|Purchase|Read|Listen|Back to library|Explore the library|Android preview|Dark mode|Light mode|Sepia|Find in text|Bookmark|Bookmarks|Related publications|You are offline. Showing the last available catalogue.|Unable to load the catalogue. Retrying…|Al Ilm is a scholarly endeavour and an inclusive intellectual space for exploring Islamic knowledge and contemporary thought through study, research, books, writings and lectures.|Announcements and events|Privacy|Save offline|Available offline|Remove offline copy|This item is unavailable offline.|Search results|Watch|Contents|Transcript|Preview|Close|Next|Link copied|Try again|Recently published',
+ ur:'صفحۂ اول|کتابیں|تحریریں|آڈیو|ویڈیوز|العلم کا تعارف|محفوظ|خبریں|تمام|کتابیں اور مخطوطات|تمام اشاعتوں میں تلاش کریں|تمام زبانیں|تمام موضوعات|جدید ترین|بلحاظ عنوان|قدیم ترین|مزید دکھائیں|ابھی کوئی اشاعت دستیاب نہیں۔|کوئی نتیجہ نہیں ملا۔|ابھی کچھ محفوظ نہیں کیا گیا۔|تعارف ابھی شائع نہیں ہوا۔|محفوظ کریں|محفوظ ✓|مطالعہ جاری رکھیں|شیئر کریں|ربط نقل کریں|ڈاؤن لوڈ|خریدیں|پڑھیں|سنیں|کتب خانے میں واپس|کتب خانہ دیکھیں|اینڈرائڈ ایپ|تاریک|روشن|خاکی|متن میں تلاش|نشان لگائیں|نشانات|متعلقہ اشاعتیں|آپ آف لائن ہیں۔ آخری دستیاب فہرست دکھائی جا رہی ہے۔|فہرست دستیاب نہیں۔ دوبارہ کوشش جاری ہے۔|العلم ایک علمی و تحقیقی کاوش اور فکری پلیٹ فارم ہے، جہاں اسلامی علوم کے ساتھ عصری افکار، علمی مباحث اور جدید مسائل کا مطالعہ کتابوں، تحریروں اور دروس کے ذریعے کیا جا سکتا ہے۔|اعلانات اور تقریبات|رازداری|آف لائن محفوظ کریں|آف لائن دستیاب|آف لائن نقل ہٹائیں|یہ اشاعت آف لائن دستیاب نہیں۔|نتائجِ تلاش|دیکھیں|فہرستِ مضامین|تحریری متن|اقتباس|بند کریں|اگلا|ربط نقل ہو گیا|دوبارہ کوشش کریں|تازہ اشاعتیں',
+ ar:'الرئيسية|الكتب|المقالات|الصوتيات|المرئيات|عن العلم|المحفوظات|الأخبار|الكل|الكتب والمخطوطات|البحث في جميع المنشورات|كل اللغات|كل الموضوعات|الأحدث|حسب العنوان|الأقدم|عرض المزيد|لا توجد منشورات بعد.|لا توجد نتائج.|لا توجد محفوظات.|لم تنشر السيرة بعد.|حفظ|محفوظ ✓|متابعة القراءة|مشاركة|نسخ الرابط|تنزيل|شراء|قراءة|استماع|العودة إلى المكتبة|تصفح المكتبة|تطبيق أندرويد|داكن|فاتح|بني|البحث في النص|إضافة علامة|العلامات|منشورات ذات صلة|أنت غير متصل. نعرض آخر فهرس متاح.|تعذر تحميل الفهرس. نعيد المحاولة…|العلم مبادرة علمية ومنصة فكرية لاستكشاف المعرفة الإسلامية والفكر المعاصر عبر الكتب والكتابات والمحاضرات.|الإعلانات والفعاليات|الخصوصية|حفظ دون اتصال|متاح دون اتصال|إزالة النسخة المحلية|غير متاح دون اتصال.|نتائج البحث|مشاهدة|المحتويات|النص|معاينة|إغلاق|التالي|تم نسخ الرابط|حاول مرة أخرى|أحدث المنشورات'
 };
 const groups={books:['book','manuscript'],articles:['article','essay','review','research','reflection'],audio:['audio'],video:['video'],news:['announcement','event','forthcoming']};
 const tabs=['home','books','articles','audio','video','about','saved','news','all'];
@@ -43,8 +43,9 @@ function translate(){
  document.querySelector('.subtitle').textContent=t[42];
  document.querySelector('.eyebrow').textContent=[t[1],t[2],t[3]].join(' · ');
  document.querySelector('.btn-primary').textContent=t[31];
- document.querySelector('.btn-outline').textContent=t[32];
- document.querySelectorAll('footer a').forEach((a,i)=>a.textContent=[t[43],t[44],t[32]+' · APK'][i]);
+ document.querySelector('.btn-outline[download]').textContent=t[32];
+ document.querySelector('.writings-action').textContent=t[2];
+ document.querySelectorAll('footer .footer-nav a').forEach((a,i)=>a.textContent=[t[43],t[44],t[32]+' · APK'][i]);
  $('query').placeholder=t[10];$('query').setAttribute('aria-label',t[10]);$('language').options[0].text=t[11];
  Array.from($('sort').options).forEach((o,i)=>o.text=t[13+i]);
  $('more').textContent=t[16];$('refreshCatalogue').textContent=extra[language][0];subjects();
@@ -177,7 +178,7 @@ function render(){
  if(!p){box.textContent=t[20];return}
  for(const k of ['name','biography','education','academic_interests','contributions','research_interests'])if(p[k])node(box,k==='name'?'h3':'p',p[k]);
  if(p.contact)link(node(box,'p'),p.contact,'mailto:'+p.contact);
- for(const a of (p.official_links||'').split(/\r?\n/))if(a.startsWith('https://'))link(node(box,'p'),a,a);
+ for(const a of (p.official_links||'').split(/\r?\n/))if(a.startsWith('https://')){const target=new URL(a);const label=({'www.instagram.com':'Instagram','www.facebook.com':'Facebook','x.com':'X'})[target.hostname]||a;const profileLink=link(node(box,'p'),label,a);profileLink.target='_blank';profileLink.rel='noopener noreferrer'}
  return;
  }
  for(const k of ['books','articles','audio','video','news','all','saved']){
@@ -200,8 +201,8 @@ function render(){
  const dest=p.web?local(p.web):'#p/'+p.slug;
  if(p.cover){const img=node(link(card,'',dest),'img');img.alt=p.title;img.src=local(p.cover);img.loading='lazy'}
  node(card,'small',[p.category,p.series,p.published?new Date(p.published).toLocaleDateString(language):''].filter(Boolean).join(' · '));
- link(node(card,'h3'),p.title,dest);if(p.web)node(card,'p',p.subtitle);node(card,'p',p.author||p.subtitle||'');
- const tools=node(card,'div',undefined,'controls');if(p.web){link(tools,({ur:'مطالعہ کریں',en:'Read online',ar:'اقرأ الآن'})[language],dest);link(tools,({ur:'فہرست',en:'Contents',ar:'الفهرس'})[language],dest+'#contents')}saveButton(tools,p);
+ link(node(card,'h3'),p.title,dest);if(p.web&&p.subtitle)node(card,'p',p.subtitle);node(card,'p',p.author||p.subtitle||'');
+ const tools=node(card,'div',undefined,'controls');if(p.web){link(tools,({ur:'مطالعہ کریں',en:'Read online',ar:'اقرأ الآن'})[language],dest);if(p.toc?.length)link(tools,({ur:'فہرست',en:'Contents',ar:'الفهرس'})[language],dest+'#contents')}saveButton(tools,p);
  if(p.kind==='audio'&&p.file&&['download','read'].includes(p.access))button(tools,t[29],()=>play(p,card));
  }
  $('more').hidden=items.length<=limit;
@@ -245,3 +246,5 @@ translate();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
 window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./worker.js').catch(()=>{});
 
+
+const siteCopy=$('copy-site-link');if(siteCopy)siteCopy.onclick=async()=>{const url='https://al-ilm-scholarly-project.github.io/Library/';try{await navigator.clipboard.writeText(url);$('site-share-status').textContent=t[56]}catch{prompt(t[25],url)}};
