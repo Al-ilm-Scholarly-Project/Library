@@ -618,3 +618,5 @@ html[dir=rtl] .nav-links a{text-align:start}
 
 
 .sync-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-block:0.75rem}.sync-controls p{margin:0;flex:1;min-width:12rem}.sync-controls button{min-height:44px}.sync-controls button:disabled{opacity:.65}
+
+.platform-info{margin:24px auto 0;padding-top:20px;border-top:1px solid rgba(224,185,98,.3);max-width:780px}.platform-info p{margin:0 auto 10px;max-width:740px}.platform-contact{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0;font-family:Arial,sans-serif;font-size:.9rem}.platform-contact a,.platform-contact button{min-height:44px;display:inline-flex;align-items:center;padding:8px 4px}.platform-contact button{background:transparent;color:var(--gold-light);border:1px solid var(--gold);border-radius:6px;padding:8px 12px}.platform-contact a:focus-visible,.platform-contact button:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
