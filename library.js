@@ -173,7 +173,7 @@ function renderLatestWritings(show){
 function render(){
  if(!data)return;
  view++;window.onscroll=null;document.title='Al Ilm · العلم';
- const hash=location.hash.slice(1),page=tabs.includes(hash)?hash==='home'?'all':hash:'books';
+ const hash=location.hash.slice(1),page=!hash||hash==='home'?'all':tabs.includes(hash)?hash:'books';
  renderLatestWritings(page==='all');
  const term=normalized($('query').value.trim()),lang=$('language').value,subject=$('subject').value;
  for(const id of ['results','profile','reading','sections','resume'])$(id).replaceChildren();
