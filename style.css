@@ -620,3 +620,28 @@ html[dir=rtl] .nav-links a{text-align:start}
 .sync-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-block:0.75rem}.sync-controls p{margin:0;flex:1;min-width:12rem}.sync-controls button{min-height:44px}.sync-controls button:disabled{opacity:.65}
 
 .platform-info{margin:24px auto 0;padding-top:20px;border-top:1px solid rgba(224,185,98,.3);max-width:780px}.platform-info p{margin:0 auto 10px;max-width:740px}.platform-contact{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0;font-family:Arial,sans-serif;font-size:.9rem}.platform-contact a,.platform-contact button{min-height:44px;display:inline-flex;align-items:center;padding:8px 4px}.platform-contact button{background:transparent;color:var(--gold-light);border:1px solid var(--gold);border-radius:6px;padding:8px 12px}.platform-contact a:focus-visible,.platform-contact button:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
+
+
+/* Refined publication reading experience and homepage article highlights */
+#latest-writings{padding:46px 0 12px;background:linear-gradient(180deg,var(--soft),var(--bg));border-bottom:1px solid var(--line)}
+#latest-writings .section-heading{margin-bottom:22px}
+#latest-writings .section-heading p{margin:0;color:var(--muted)}
+#latest-writings .card{min-height:205px;transition:transform .2s ease,box-shadow .2s ease}
+#latest-writings .card:hover{transform:translateY(-4px);box-shadow:0 14px 32px rgba(20,38,79,.13)}
+#latest-writings .card h3{font-family:'Noto Nastaliq Urdu','Cormorant Garamond',serif;line-height:1.9;font-size:1.45rem}
+.latest-more{text-align:center;margin:24px 0 0}
+.latest-more a{display:inline-block;padding:10px 20px;border:1px solid var(--gold);border-radius:24px;text-decoration:none;font-weight:600}
+#reading{max-width:900px;margin:34px auto 0;padding:clamp(20px,4vw,48px);background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:16px;box-shadow:var(--shadow)}
+#reading>p{color:var(--muted);font-size:.92rem}
+#reading>.text{font-size:1.2rem;line-height:2.05;color:var(--ink);padding:8px 0 20px}
+#reading>.text[lang="ur"]{font-family:'Noto Nastaliq Urdu',serif;font-size:1.24rem;line-height:2.75;text-align:justify}
+#reading>.text[lang="ur"] p{margin:0 0 1.55em}
+#reading>.text:not([lang="ur"]) p{margin:0 0 1.35em}
+#reading .controls{gap:9px;flex-wrap:wrap}
+#reading .controls button,#reading .controls a{border-radius:22px;padding:9px 17px}
+#reading .article-share{margin-top:38px;padding:24px 0 4px;border-top:1px solid var(--line)}
+#reading .article-share h3{font-family:'Cormorant Garamond','Noto Nastaliq Urdu',serif;margin-bottom:14px}
+#reading .article-share .controls a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border:1px solid var(--line);border-radius:22px;background:var(--soft);text-decoration:none}
+#reading blockquote{background:var(--soft);padding:16px 20px;border-radius:0 10px 10px 0}
+#reading .text h1,#reading .text h2,#reading .text h3{margin:1.6em 0 .65em}
+@media(max-width:600px){#latest-writings{padding:34px 0 8px}#reading{margin:18px 10px 0;padding:19px 16px;border-radius:12px}#reading>.text[lang="ur"]{font-size:1.12rem;line-height:2.6}#reading .article-share{padding-top:18px}}
