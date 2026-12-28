@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://l
  await context.route('https://fonts.googleapis.com/**',r=>r.abort());await context.route('https://fonts.gstatic.com/**',r=>r.abort());
  const page=await context.newPage();const errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.goto(base+'#books');await page.locator('#results .card').first().waitFor();assert.equal(await page.locator('#results .card').count(),2);
- await page.locator('#query').fill('نَوْجَوَان');await page.waitForFunction(()=>document.querySelectorAll('#results .card').length===1);await page.locator('#query').fill('');
+ await page.locator('#query').fill('مَوْلَوِی بیزاریت');await page.waitForFunction(()=>document.querySelectorAll('#results .card').length===1);await page.locator('#query').fill('');
  await page.waitForFunction(()=>document.querySelectorAll('#results .card').length===2);
  const subject=await page.locator('#subject option').nth(1).getAttribute('value');await page.locator('#subject').selectOption(subject);await page.waitForFunction(()=>document.querySelectorAll('#results .card').length===1);await page.locator('#subject').selectOption('');
  assert.equal(await page.locator('#results .card img').count(),2);
