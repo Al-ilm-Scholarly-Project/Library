@@ -281,7 +281,7 @@ section {
 
 .section-kicker {
     display: block;
-    color: #a47d2c;
+    color: #8b681f;
     text-transform: uppercase;
     letter-spacing: .14em;
     font: 600 .75rem Arial, sans-serif;
@@ -563,7 +563,7 @@ footer a{color:var(--gold-light)}
 #profile{white-space:pre-wrap}
 :root[data-theme=sepia]{--bg:#f5e7cb;--paper:#fbf0d9;--ink:#412d1d;--muted:#654b36;--line:#d7be8a;--navy:#473820}
 .hero{padding:64px 20px 60px}.hero h1{font-size:clamp(3.6rem,7vw,5.2rem)}
-#locale{min-width:92px;border:1px solid #ffffff50;background:#14264f;color:#fff;padding:6px;font-size:.86rem}
+#locale{min-width:92px;min-height:44px;display:inline-flex;align-items:center;border:1px solid #ffffff50;background:#14264f;color:#fff;padding:6px 12px;font-size:.86rem}
 #sections,.controls,#resume,#player{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #sections{margin-bottom:24px}
 #sections a,#more,#resume a,.controls button,#player button,#reading button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 15px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:7px;text-decoration:none;font:inherit;cursor:pointer;margin:0}
