@@ -35,7 +35,11 @@ function theme(name){
  $('themeToggle').textContent=name==='light'?t[33]:name==='dark'?t[35]:t[34];
 }
 $('themeToggle').onclick=()=>theme(({light:'dark',dark:'sepia',sepia:'light'})[root.dataset.theme]||'light');
-$('menuToggle').onclick=()=>$('menuToggle').setAttribute('aria-expanded',$('navLinks').classList.toggle('open'));
+function closeMenu(){ $('navLinks').classList.remove('open'); $('menuToggle').setAttribute('aria-expanded','false'); $('menuToggle').textContent='☰'; $('menuToggle').setAttribute('aria-label','Open navigation'); }
+$('menuToggle').onclick=()=>{const open=$('navLinks').classList.toggle('open');$('menuToggle').setAttribute('aria-expanded',String(open));$('menuToggle').textContent=open?'×':'☰';$('menuToggle').setAttribute('aria-label',open?'Close navigation':'Open navigation')};
+$('navLinks').addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('navLinks').classList.contains('open')){$('menuToggle').focus();closeMenu()}});
+
 function translate(){
  t=labels[language].split('|');root.lang=language;root.dir=language==='en'?'ltr':'rtl';
  $('locale').value=language;theme(pref('theme','light'));
@@ -217,7 +221,7 @@ function render(){
  $('more').hidden=items.length<=limit;
 }
 function navigate(){
- $('navLinks').classList.remove('open');$('menuToggle').setAttribute('aria-expanded','false');
+ closeMenu();
  $('query').value='';$('language').value='';$('subject').value='';limit=18;render();
  if(location.hash&&location.hash!=='#home')$('library').scrollIntoView();else window.scrollTo(0,0);
 }
